@@ -18,7 +18,7 @@ public sealed class AuthTests(ApiFixture api)
     {
         var response = await TryRegisterAsync(password);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
     [Theory]

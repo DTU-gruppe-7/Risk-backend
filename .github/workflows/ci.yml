@@ -130,6 +130,8 @@ jobs:
             -e ConnectionStrings__Default="$APP_CONN" \
             -e Jwt__Key="$(openssl rand -base64 48)" \
             -e Jwt__Issuer=ci -e Jwt__Audience=ci \
+            -e Email__Provider=Brevo -e Email__FromAddress=ci@example.com \
+            -e Email__PublicUrl=https://ci.example -e Email__Brevo__ApiKey=ci-ikke-en-rigtig-noegle \
             risk-api:ci
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/readyz && exit 0; sleep 1; done
           exit 1

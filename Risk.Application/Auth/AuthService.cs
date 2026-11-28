@@ -6,8 +6,8 @@ using Risk.Domain.Entities;
 namespace Risk.Application.Auth;
 
 /// <summary>
-/// Registration, login, refresh and logout.
-/// Every successful call issues a short-lived access token (JWT) and a long-lived refresh token.
+/// Registration, email confirmation, login, refresh, logout and password reset.
+/// Every successful login issues a short-lived access token (JWT) and a long-lived refresh token.
 /// Only a hash of the refresh token is stored, and it is rotated on every use.
 /// </summary>
 public sealed class AuthService(
@@ -16,14 +16,16 @@ public sealed class AuthService(
     IJwtTokenService tokens,
     IRefreshTokenRepository refreshTokens,
     IUnitOfWork unitOfWork,
+    AccountEmailService accountEmails,
     AuthTokenSettings settings,
     TimeProvider clock)
 {
     /// <summary>
     /// Creates the domain user and its login credentials in one transaction,
     /// so a failed password check never leaves an orphaned domain user behind.
+    /// No tokens are issued: the user must confirm the email first.
     /// </summary>
-    public async Task<AuthResult> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
+    public async Task<RegisterResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
     {
         if (await users.GetByEmailAsync(request.Email, ct) is not null)
             throw new ValidationFailedException("DuplicateEmail", $"Email '{request.Email}' is already taken.");
@@ -37,13 +39,18 @@ public sealed class AuthService(
         await identity.CreateAccountAsync(user.Id, user.Email, request.Password, ct);
         await transaction.CommitAsync(ct);
 
-        return await IssueAsync(user, roles: [], familyId: Guid.CreateVersion7(), ct);
+        await accountEmails.SendConfirmationAsync(user.Email, ct);
+        return new RegisterResponse(user.Email);
     }
 
     public async Task<AuthResult> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
         var account = await identity.AuthenticateAsync(request.Email, request.Password, ct)
                       ?? throw new AuthenticationFailedException();
+
+        // Only after the password is checked, so a wrong password never reveals whether the account is confirmed.
+        if (!account.EmailConfirmed)
+            throw new EmailNotConfirmedException();
 
         var user = await users.GetByIdAsync(account.DomainUserId, ct)
                    ?? throw new AuthenticationFailedException();
@@ -53,6 +60,40 @@ public sealed class AuthService(
 
         // A new login starts a new token family (one per device/browser).
         return await IssueAsync(user, account.Roles, familyId: Guid.CreateVersion7(), ct);
+    }
+
+    /// <summary>Confirms the email from the link and logs the user in, so the link leads straight into the app.</summary>
+    /// <exception cref="InvalidTokenException">The link is invalid, expired or already used.</exception>
+    public async Task<AuthResult> ConfirmEmailAsync(ConfirmEmailRequest request, CancellationToken ct = default)
+    {
+        var userId = await identity.ConfirmEmailAsync(request.UserId, request.Token, ct)
+                     ?? throw new InvalidTokenException();
+
+        var user = await users.GetByIdAsync(userId, ct) ?? throw new InvalidTokenException();
+        var roles = await identity.GetRolesAsync(userId, ct) ?? [];
+        return await IssueAsync(user, roles, familyId: Guid.CreateVersion7(), ct);
+    }
+
+    /// <summary>Sends a new confirmation link. Does nothing for unknown or already confirmed addresses.</summary>
+    public Task ResendConfirmationAsync(EmailRequest request, CancellationToken ct = default) =>
+        accountEmails.SendConfirmationAsync(request.Email, ct);
+
+    /// <summary>Sends a password reset link. Does nothing for unknown addresses.</summary>
+    public Task ForgotPasswordAsync(EmailRequest request, CancellationToken ct = default) =>
+        accountEmails.SendPasswordResetAsync(request.Email, ct);
+
+    /// <summary>
+    /// Sets a new password from the reset link and ends every login, so whoever knew the old
+    /// password is logged out everywhere. The user logs in again with the new password.
+    /// </summary>
+    /// <exception cref="InvalidTokenException">The link is invalid, expired or already used.</exception>
+    /// <exception cref="ValidationFailedException">The new password violates the password policy.</exception>
+    public async Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct = default)
+    {
+        var userId = await identity.ResetPasswordAsync(request.UserId, request.Token, request.NewPassword, ct)
+                     ?? throw new InvalidTokenException();
+
+        await refreshTokens.RevokeAllForUserAsync(userId, clock.GetUtcNow(), ct);
     }
 
     /// <summary>

@@ -27,6 +27,10 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
             NotFoundException e => Problem(StatusCodes.Status404NotFound, "Not found.", e.Message),
             ForbiddenException e => Problem(StatusCodes.Status403Forbidden, "Forbidden.", e.Message),
             AuthenticationFailedException e => Problem(StatusCodes.Status401Unauthorized, "Unauthorized.", e.Message),
+            EmailNotConfirmedException e => Problem(StatusCodes.Status403Forbidden, "Email not confirmed.", e.Message,
+                EmailNotConfirmedException.Code),
+            InvalidTokenException e => Problem(StatusCodes.Status400BadRequest, "Invalid link.", e.Message,
+                InvalidTokenException.Code),
             _ => null,
         };
 
@@ -42,6 +46,12 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
         });
     }
 
-    private static ProblemDetails Problem(int status, string title, string detail) =>
-        new() { Status = status, Title = title, Detail = detail };
+    // "code" lets the frontend tell errors with the same status apart without parsing the English text.
+    private static ProblemDetails Problem(int status, string title, string detail, string? code = null)
+    {
+        var problem = new ProblemDetails { Status = status, Title = title, Detail = detail };
+        if (code is not null)
+            problem.Extensions["code"] = code;
+        return problem;
+    }
 }
