@@ -24,7 +24,7 @@ public class TerritorySelectionServiceTests
         game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
         game.AddPlayer(Guid.NewGuid(), "green");
-        game.ConfigureSettings(6, 0, 0, fog, false);
+        game.ConfigureSettings(6, 0, fog, false);
         game.StartInJoinOrder(Map);
 
         var current = game.FindPlayer(game.CurrentPlayerId!.Value)!;

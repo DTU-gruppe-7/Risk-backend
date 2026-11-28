@@ -127,12 +127,12 @@ public sealed record TerritorySelectionDto(
 /// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off.</param>
 /// <param name="CardTradeMode">How traded bonus card sets are valued: Progressive or Fixed.</param>
 public sealed record GameSettingResponse(
-    Guid Id, Guid GameId, int MaxPlayers, int Timer,
+    Guid Id, Guid GameId, int MaxPlayers,
     int TurnTimeLimit, bool HasFogOfWar, bool HasMissions, GameVictoryMode VictoryMode,
     int BlizzardCount, CardTradeMode CardTradeMode)
 {
     internal static GameSettingResponse From(GameSetting s) =>
-        new(s.Id, s.GameId, s.MaxPlayers, s.Timer, s.TurnTimeLimit, s.HasFogOfWar,
+        new(s.Id, s.GameId, s.MaxPlayers, s.TurnTimeLimit, s.HasFogOfWar,
             s.HasMissions, s.VictoryMode, s.BlizzardCount, s.CardTradeMode);
 }
 
@@ -155,7 +155,6 @@ public sealed record PlayerSummaryResponse(
 
 /// <summary>Payload to create a new game. All fields are optional; defaults apply.</summary>
 /// <param name="MaxPlayers">2–6. Default: 6.</param>
-/// <param name="Timer">Total game time limit in seconds. 0 = unlimited.</param>
 /// <param name="TurnTimeLimit">Per-turn time limit in seconds. 0 = unlimited.</param>
 /// <param name="HasFogOfWar">Enable fog-of-war. Default: false.</param>
 /// <param name="HasMissions">Enable secret mission cards. Default: false.</param>
@@ -165,8 +164,8 @@ public sealed record PlayerSummaryResponse(
 /// so a game is never left behind without its host. Default: the host is not a player yet.</param>
 /// <param name="CardTradeMode">How traded bonus card sets are valued. Default: Progressive.</param>
 public sealed record CreateGameRequest(
-    int? MaxPlayers, int? Timer, int? TurnTimeLimit,
-    bool? HasFogOfWar, bool? HasMissions, int? BlizzardCount = null,
+    int? MaxPlayers = null, int? TurnTimeLimit = null,
+    bool? HasFogOfWar = null, bool? HasMissions = null, int? BlizzardCount = null,
     GameVictoryMode? VictoryMode = null,
     string? Color = null, CardTradeMode? CardTradeMode = null);
 
@@ -174,7 +173,7 @@ public sealed record CreateGameRequest(
 /// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off.</param>
 /// <param name="CardTradeMode">How traded bonus card sets are valued. Default: Progressive.</param>
 public sealed record UpdateGameSettingRequest(
-    int MaxPlayers, int Timer, int TurnTimeLimit,
+    int MaxPlayers, int TurnTimeLimit,
     bool HasFogOfWar, bool HasMissions, int BlizzardCount = 0,
     GameVictoryMode? VictoryMode = null,
     CardTradeMode? CardTradeMode = null);

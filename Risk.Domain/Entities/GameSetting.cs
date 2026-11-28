@@ -18,9 +18,6 @@ public sealed class GameSetting
     /// <summary>Maximum number of players allowed in the game (2–6 for classic Risk).</summary>
     public int MaxPlayers { get; private set; } = DefaultMaxPlayers;
 
-    /// <summary>Total time limit (in seconds) for the entire game, 0 = no limit.</summary>
-    public int Timer { get; private set; } = 0;
-
     /// <summary>Time limit (in seconds) allowed per turn, 0 = no limit.</summary>
     public int TurnTimeLimit { get; private set; } = 0;
 
@@ -48,19 +45,18 @@ public sealed class GameSetting
     // EF Core requires a parameterless constructor
     private GameSetting() { }
 
-    public GameSetting(Guid gameId, int maxPlayers = DefaultMaxPlayers, int timer = 0, int turnTimeLimit = 0,
+    public GameSetting(Guid gameId, int maxPlayers = DefaultMaxPlayers, int turnTimeLimit = 0,
         bool hasFogOfWar = false, bool hasMissions = false, int blizzardCount = 0,
         GameVictoryMode? victoryMode = null, CardTradeMode? cardTradeMode = null)
     {
         GameId = Guard.NotEmpty(gameId, nameof(gameId));
-        Update(maxPlayers, timer, turnTimeLimit, hasFogOfWar, hasMissions, blizzardCount, victoryMode, cardTradeMode);
+        Update(maxPlayers, turnTimeLimit, hasFogOfWar, hasMissions, blizzardCount, victoryMode, cardTradeMode);
     }
 
-    internal void Update(int maxPlayers, int timer, int turnTimeLimit, bool hasFogOfWar, bool hasMissions,
+    internal void Update(int maxPlayers, int turnTimeLimit, bool hasFogOfWar, bool hasMissions,
         int blizzardCount = 0, GameVictoryMode? victoryMode = null, CardTradeMode? cardTradeMode = null)
     {
         MaxPlayers = Guard.InRange(maxPlayers, MinPlayers, DefaultMaxPlayers, nameof(maxPlayers));
-        Timer = Guard.NotNegative(timer, nameof(timer));
         TurnTimeLimit = Guard.NotNegative(turnTimeLimit, nameof(turnTimeLimit));
         HasFogOfWar = hasFogOfWar;
         VictoryMode = victoryMode ?? (hasMissions ? GameVictoryMode.Mission : GameVictoryMode.CompleteConquest);

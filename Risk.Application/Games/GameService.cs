@@ -41,7 +41,6 @@ public sealed class GameService(
         var game = new Game(currentUser.UserId);
         game.ConfigureSettings(
             maxPlayers: request.MaxPlayers ?? GameSetting.DefaultMaxPlayers,
-            timer: request.Timer ?? 0,
             turnTimeLimit: request.TurnTimeLimit ?? 0,
             hasFogOfWar: request.HasFogOfWar ?? false,
             hasMissions: request.HasMissions ?? false,
@@ -127,7 +126,7 @@ public sealed class GameService(
     public async Task<GameSettingResponse> UpdateSettingsAsync(Guid id, UpdateGameSettingRequest request, CancellationToken ct = default)
     {
         var game = await access.RequireHostAsync(id, ct);
-        game.ConfigureSettings(request.MaxPlayers, request.Timer, request.TurnTimeLimit,
+        game.ConfigureSettings(request.MaxPlayers, request.TurnTimeLimit,
             request.HasFogOfWar, request.HasMissions, request.BlizzardCount, request.VictoryMode,
             request.CardTradeMode);
 

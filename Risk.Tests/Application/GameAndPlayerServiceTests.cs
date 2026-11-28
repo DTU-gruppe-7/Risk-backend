@@ -43,7 +43,7 @@ public class GameAndPlayerServiceTests
     }
 
     private async Task<GameDetailResponse> CreateGameAsync() =>
-        await _gameService.CreateAsync(new CreateGameRequest(4, null, null, null, null));
+        await _gameService.CreateAsync(new CreateGameRequest(4));
 
     [Fact]
     public async Task Create_makes_the_caller_host_and_saves()
@@ -59,7 +59,7 @@ public class GameAndPlayerServiceTests
     public async Task Create_with_a_color_also_joins_the_host_in_the_same_save()
     {
         var game = await _gameService.CreateAsync(
-            new CreateGameRequest(4, null, null, null, null, Color: "blue"));
+            new CreateGameRequest(4, Color: "blue"));
 
         var host = Assert.Single(game.Players);
         Assert.Equal(_host, host.UserId);
@@ -80,13 +80,13 @@ public class GameAndPlayerServiceTests
     {
         var standard = await CreateGameAsync();
         var fixedGame = await _gameService.CreateAsync(
-            new CreateGameRequest(4, null, null, null, null, CardTradeMode: CardTradeMode.Fixed));
+            new CreateGameRequest(4, CardTradeMode: CardTradeMode.Fixed));
 
         Assert.Equal(CardTradeMode.Progressive, standard.Settings!.CardTradeMode);
         Assert.Equal(CardTradeMode.Fixed, fixedGame.Settings!.CardTradeMode);
 
         var updated = await _gameService.UpdateSettingsAsync(standard.Id,
-            new UpdateGameSettingRequest(4, 0, 0, false, false, CardTradeMode: CardTradeMode.Fixed));
+            new UpdateGameSettingRequest(4, 0, false, false, CardTradeMode: CardTradeMode.Fixed));
         Assert.Equal(CardTradeMode.Fixed, updated.CardTradeMode);
     }
 

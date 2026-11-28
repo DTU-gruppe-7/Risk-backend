@@ -19,7 +19,7 @@ public class MissionVictoryTests
         var red = game.AddPlayer(Guid.NewGuid(), "red");
         var blue = game.AddPlayer(Guid.NewGuid(), "blue");
         var green = game.AddPlayer(Guid.NewGuid(), "green");
-        game.ConfigureSettings(6, 0, 0, hasFogOfWar: false, hasMissions: true);
+        game.ConfigureSettings(6, 0, hasFogOfWar: false, hasMissions: true);
         game.StartInJoinOrder(Map);
 
         var missions = new FakeMissionCardRepository();

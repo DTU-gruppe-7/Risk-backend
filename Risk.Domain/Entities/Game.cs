@@ -106,7 +106,7 @@ public sealed class Game
     // Lobby
     // -------------------------------------------------------------------------
 
-    public void ConfigureSettings(int maxPlayers, int timer, int turnTimeLimit, bool hasFogOfWar, bool hasMissions,
+    public void ConfigureSettings(int maxPlayers, int turnTimeLimit, bool hasFogOfWar, bool hasMissions,
         int blizzardCount = 0, GameVictoryMode? victoryMode = null, CardTradeMode? cardTradeMode = null)
     {
         EnsureState(GameState.Lobby, "Settings can only be changed while the game is in the Lobby.");
@@ -114,10 +114,10 @@ public sealed class Game
             throw new BusinessRuleException("MaxPlayers cannot be lower than the number of players already in the game.");
 
         if (Settings is null)
-            Settings = new GameSetting(Id, maxPlayers, timer, turnTimeLimit, hasFogOfWar, hasMissions,
+            Settings = new GameSetting(Id, maxPlayers, turnTimeLimit, hasFogOfWar, hasMissions,
                 blizzardCount, victoryMode, cardTradeMode);
         else
-            Settings.Update(maxPlayers, timer, turnTimeLimit, hasFogOfWar, hasMissions,
+            Settings.Update(maxPlayers, turnTimeLimit, hasFogOfWar, hasMissions,
                 blizzardCount, victoryMode, cardTradeMode);
 
         BumpVersion();

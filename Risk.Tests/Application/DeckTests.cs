@@ -13,7 +13,7 @@ public class DeckTests
         var game = new Game(Guid.NewGuid());
         for (var i = 0; i < players; i++)
             game.AddPlayer(Guid.NewGuid(), $"color{i}");
-        game.ConfigureSettings(6, 0, 0, false, hasMissions);
+        game.ConfigureSettings(6, 0, false, hasMissions);
         return game;
     }
 

@@ -18,7 +18,7 @@ public class ConquestRulesTests
         var red = game.AddPlayer(Guid.NewGuid(), "red");
         var blue = game.AddPlayer(Guid.NewGuid(), "blue");
         if (turnTimeLimit > 0)
-            game.ConfigureSettings(6, 0, turnTimeLimit, false, false);
+            game.ConfigureSettings(6, turnTimeLimit, false, false);
         game.StartInJoinOrder(Map);
 
         var from = game.Territories.First(t => t.OwnerId == red.Id);

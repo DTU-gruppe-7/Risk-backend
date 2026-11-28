@@ -3237,23 +3237,9 @@
         }
       },
       "CreateGameRequest": {
-        "required": [
-          "maxPlayers",
-          "timer",
-          "turnTimeLimit",
-          "hasFogOfWar",
-          "hasMissions"
-        ],
         "type": "object",
         "properties": {
           "maxPlayers": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          },
-          "timer": {
             "type": [
               "null",
               "integer"
@@ -3503,7 +3489,6 @@
           "id",
           "gameId",
           "maxPlayers",
-          "timer",
           "turnTimeLimit",
           "hasFogOfWar",
           "hasMissions",
@@ -3522,10 +3507,6 @@
             "format": "uuid"
           },
           "maxPlayers": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "timer": {
             "type": "integer",
             "format": "int32"
           },
@@ -4102,7 +4083,6 @@
       "UpdateGameSettingRequest": {
         "required": [
           "maxPlayers",
-          "timer",
           "turnTimeLimit",
           "hasFogOfWar",
           "hasMissions"
@@ -4110,10 +4090,6 @@
         "type": "object",
         "properties": {
           "maxPlayers": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "timer": {
             "type": "integer",
             "format": "int32"
           },

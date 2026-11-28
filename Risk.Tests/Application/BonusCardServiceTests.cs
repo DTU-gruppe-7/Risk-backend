@@ -18,7 +18,7 @@ public class BonusCardServiceTests
         var game = new Game(Guid.NewGuid());
         var red = game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
-        game.ConfigureSettings(6, 0, 0, false, false, cardTradeMode: mode);
+        game.ConfigureSettings(6, 0, false, false, cardTradeMode: mode);
         game.StartInJoinOrder(ClassicMap.Graph);
 
         var games = new FakeGameRepository();
