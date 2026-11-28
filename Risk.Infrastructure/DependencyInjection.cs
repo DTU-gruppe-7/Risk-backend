@@ -47,9 +47,10 @@ public static class DependencyInjection
             .AddRoles<ApplicationRole>()
             .AddPasswordValidator<CommonPasswordValidator>()
             .AddEntityFrameworkStores<AppDbContext>()
-            // Tokens til linkene i mailene. De er krypteret med DataProtection-nøglerne nedenfor.
             .AddDefaultTokenProviders()
             .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName);
+        // Tokens til linkene i mailene (AddDefaultTokenProviders ovenfor). De er krypteret med
+        // DataProtection-nøglerne nedenfor. Nulstillingslinks bruger deres egen provider.
         services.Configure<IdentityOptions>(options =>
             options.Tokens.PasswordResetTokenProvider = PasswordResetTokenProvider.ProviderName);
         // Bekræftelseslinks (standard-provideren) virker i 24 timer, nulstillingslinks i 1 time.
@@ -72,8 +73,8 @@ public static class DependencyInjection
 
         // Email: kø i hukommelsen + udbyderen valgt i Email:Provider. Program.cs tjekker konfigurationen ved opstart.
         services.AddOptions<EmailOptions>()
-            .Bind(configuration.GetSection(EmailOptions.SectionName))
-            .Validate(options => options.Problem() is null, "Ugyldig Email-konfiguration. Se EmailOptions.Problem().");
+            .Bind(configuration.GetSection(EmailOptions.SectionName));
+        services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
         services.AddSingleton<EmailQueue>();
         services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<EmailQueue>());
         if (configuration[$"{EmailOptions.SectionName}:Provider"] == EmailOptions.BrevoProvider)
