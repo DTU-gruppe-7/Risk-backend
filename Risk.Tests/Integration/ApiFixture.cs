@@ -56,6 +56,8 @@ public sealed class ApiFixture : IAsyncLifetime
 
         // Not "Development": that reads the developer's local .env and database.
         // UseSetting, because Program.cs reads these before the host is built.
+        // Email:CooldownSeconds is 0: the throttle has its own unit test, and here it would only stop
+        // the tests that resend.
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseEnvironment("Testing")
             .UseSetting("ConnectionStrings:Default", AppConnectionString)
@@ -66,7 +68,6 @@ public sealed class ApiFixture : IAsyncLifetime
             .UseSetting("Email:Provider", "Smtp")
             .UseSetting("Email:FromAddress", "noreply@risk.test")
             .UseSetting("Email:PublicUrl", "https://risk.test")
-            // The throttle has its own unit test. Here it would only stop the tests that resend.
             .UseSetting("Email:CooldownSeconds", "0")
             .ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails)));
     }

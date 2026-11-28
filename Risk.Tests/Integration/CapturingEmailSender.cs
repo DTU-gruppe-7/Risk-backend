@@ -17,12 +17,12 @@ public sealed partial class CapturingEmailSender : IEmailSender
     /// <summary>userId and token from the newest link to <paramref name="page"/> sent to the address.</summary>
     public (string UserId, string Token) LatestLink(string email, string page)
     {
-        var message = SentTo(email).LastOrDefault(m => m.TextBody.Contains($"/{page}?"))
+        var message = SentTo(email).LastOrDefault(m => m.TextBody.Contains($"/{page}#"))
             ?? throw new InvalidOperationException($"No {page} email was sent to {email}.");
         var match = LinkPattern().Match(message.TextBody);
         return (Uri.UnescapeDataString(match.Groups["id"].Value), Uri.UnescapeDataString(match.Groups["token"].Value));
     }
 
-    [GeneratedRegex(@"\?userId=(?<id>[^&\s]+)&token=(?<token>\S+)")]
+    [GeneratedRegex(@"#userId=(?<id>[^&\s]+)&token=(?<token>\S+)")]
     private static partial Regex LinkPattern();
 }

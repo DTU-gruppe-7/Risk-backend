@@ -38,7 +38,7 @@ public class AuthServiceTests
     private static ConfirmEmailRequest LinkFrom(EmailMessage email, string page)
     {
         var match = System.Text.RegularExpressions.Regex.Match(email.TextBody,
-            $@"https://risk\.test/{page}\?userId=(?<id>[^&\s]+)&token=(?<token>\S+)");
+            $@"https://risk\.test/{page}#userId=(?<id>[^&\s]+)&token=(?<token>\S+)");
         Assert.True(match.Success, $"No {page} link in: {email.TextBody}");
         return new ConfirmEmailRequest(Uri.UnescapeDataString(match.Groups["id"].Value),
             Uri.UnescapeDataString(match.Groups["token"].Value));
@@ -55,6 +55,22 @@ public class AuthServiceTests
         Assert.Equal(Email, email.To);
         Assert.Contains("Alice", email.TextBody);
         LinkFrom(email, "verify-email");
+    }
+
+    [Fact]
+    public async Task The_links_carry_the_token_in_the_fragment_so_it_is_never_sent_to_a_server()
+    {
+        await _auth.RegisterAsync(new RegisterRequest("Alice", Email, Password));
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await _auth.ForgotPasswordAsync(new EmailRequest(Email));
+
+        Assert.Equal(2, _emails.Sent.Count);
+        foreach (var email in _emails.Sent)
+        {
+            Assert.Matches(@"https://risk\.test/(verify-email|reset-password)#userId=", email.TextBody);
+            Assert.DoesNotContain("token=", email.TextBody.Split('#')[0]);
+            Assert.DoesNotContain("?userId=", email.HtmlBody);
+        }
     }
 
     [Fact]
