@@ -30,7 +30,7 @@ public class TurnTimeoutServiceTests
         var red = game.AddPlayer(Guid.NewGuid(), "red");
         var blue = game.AddPlayer(Guid.NewGuid(), "blue");
         var green = threePlayers ? game.AddPlayer(Guid.NewGuid(), "green") : null;
-        game.ConfigureSettings(6, 0, 10, false, false);
+        game.ConfigureSettings(6, 10, false, false);
         game.StartInJoinOrder(ClassicMap.Graph);
 
         var from = game.Territories.First(t => t.OwnerId == red.Id);

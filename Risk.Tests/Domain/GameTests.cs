@@ -124,7 +124,7 @@ public class GameTests
         var game = new Game(Host);
         game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
-        game.ConfigureSettings(2, 0, 0, false, false, blizzardCount: 2);
+        game.ConfigureSettings(2, 0, false, false, blizzardCount: 2);
 
         game.StartInJoinOrder(Map);
 
@@ -321,7 +321,7 @@ public class GameTests
         var game = new Game(Host);
         var red = game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
-        game.ConfigureSettings(6, 0, 10, false, false);
+        game.ConfigureSettings(6, 10, false, false);
         game.StartInJoinOrder(Map);
         var turnStarted = game.TurnStartedAt!.Value;
 
@@ -337,7 +337,7 @@ public class GameTests
         var game = new Game(Host);
         var red = game.AddPlayer(Guid.NewGuid(), "red");
         var blue = game.AddPlayer(Guid.NewGuid(), "blue");
-        game.ConfigureSettings(6, 0, 10, false, false);
+        game.ConfigureSettings(6, 10, false, false);
         game.StartInJoinOrder(Map);
         var reserve = red.ReinforcementTroops;
         var troopsOnBoard = game.Territories.Where(t => t.OwnerId == red.Id).Sum(t => t.TroopCount);
@@ -373,7 +373,7 @@ public class GameTests
         var game = new Game(Host);
         game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
-        game.ConfigureSettings(6, 0, 0, false, false, blizzardCount: 5);
+        game.ConfigureSettings(6, 0, false, false, blizzardCount: 5);
 
         game.StartInJoinOrder(Map);
 
@@ -386,7 +386,7 @@ public class GameTests
         var game = new Game(Host);
         game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
-        game.ConfigureSettings(6, 0, 0, false, false, blizzardCount: 42);
+        game.ConfigureSettings(6, 0, false, false, blizzardCount: 42);
 
         Assert.Throws<BusinessRuleException>(() => game.Start(Map, new Random(1)));
         Assert.Equal(GameState.Lobby, game.State);
@@ -453,7 +453,7 @@ public class GameTests
     public void AddPlayer_rejects_when_full()
     {
         var game = new Game(Host);
-        game.ConfigureSettings(maxPlayers: 2, timer: 0, turnTimeLimit: 0, hasFogOfWar: false, hasMissions: false);
+        game.ConfigureSettings(maxPlayers: 2, turnTimeLimit: 0, hasFogOfWar: false, hasMissions: false);
         game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
 
@@ -483,7 +483,7 @@ public class GameTests
 
         Assert.Throws<BusinessRuleException>(() => game.AddPlayer(Guid.NewGuid(), "blue"));
         Assert.Throws<BusinessRuleException>(() => game.RemovePlayer(player.Id));
-        Assert.Throws<BusinessRuleException>(() => game.ConfigureSettings(4, 0, 0, false, false));
+        Assert.Throws<BusinessRuleException>(() => game.ConfigureSettings(4, 0, false, false));
     }
 
     [Fact]
@@ -494,7 +494,7 @@ public class GameTests
         game.AddPlayer(Guid.NewGuid(), "blue");
         game.AddPlayer(Guid.NewGuid(), "green");
 
-        Assert.Throws<BusinessRuleException>(() => game.ConfigureSettings(2, 0, 0, false, false));
+        Assert.Throws<BusinessRuleException>(() => game.ConfigureSettings(2, 0, false, false));
     }
 
     [Theory]
@@ -504,7 +504,7 @@ public class GameTests
     {
         var game = new Game(Host);
 
-        Assert.Throws<DomainValidationException>(() => game.ConfigureSettings(maxPlayers, 0, 0, false, false));
+        Assert.Throws<DomainValidationException>(() => game.ConfigureSettings(maxPlayers, 0, false, false));
     }
 
     [Fact]

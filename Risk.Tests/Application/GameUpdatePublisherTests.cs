@@ -25,7 +25,7 @@ public class GameUpdatePublisherTests
         var blueUser = Guid.NewGuid();
         var red = game.AddPlayer(redUser, "red");
         var blue = game.AddPlayer(blueUser, "blue");
-        game.ConfigureSettings(6, 0, 0, fog, false);
+        game.ConfigureSettings(6, 0, fog, false);
         game.StartInJoinOrder(Map);
 
         var games = new FakeGameRepository();

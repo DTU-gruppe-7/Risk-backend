@@ -23,7 +23,7 @@ public class CardTradeTests
         var game = new Game(Guid.NewGuid());
         var red = game.AddPlayer(Guid.NewGuid(), "red");
         var blue = game.AddPlayer(Guid.NewGuid(), "blue");
-        game.ConfigureSettings(6, 0, 0, false, false, cardTradeMode: mode);
+        game.ConfigureSettings(6, 0, false, false, cardTradeMode: mode);
         game.StartInJoinOrder(Map);
         var current = game.FindPlayer(game.CurrentPlayerId!.Value)!;
         return current.Id == red.Id ? new Scenario(game, red, blue) : new Scenario(game, blue, red);

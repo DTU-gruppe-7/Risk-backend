@@ -267,9 +267,6 @@ namespace Risk.Infrastructure.Persistence.Migrations
                     b.Property<int>("MaxPlayers")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Timer")
-                        .HasColumnType("integer");
-
                     b.Property<int>("TurnTimeLimit")
                         .HasColumnType("integer");
 
