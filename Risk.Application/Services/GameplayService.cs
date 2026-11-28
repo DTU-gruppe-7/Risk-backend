@@ -1,6 +1,7 @@
 ﻿using Risk.Application.Common;
 using Risk.Application.DTOs;
 using Risk.Application.Exceptions;
+using Risk.Application.Games;
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
 using Risk.Application.Interfaces.Services;
@@ -17,7 +18,8 @@ public sealed class GameplayService(
     ConquestResolver conquestResolver,
     FogOfWar fogOfWar,
     IUnitOfWork unitOfWork,
-    IDiceRoller diceRoller) : IGameplayService
+    IDiceRoller diceRoller,
+    AttackRollFeed attackRolls) : IGameplayService
 {
     public async Task<AttackResultDto> AttackAsync(
         AttackDto dto, CancellationToken cancellationToken = default)
@@ -42,9 +44,20 @@ public sealed class GameplayService(
                 $"{context.From.TroopCount - 1} troops.");
         }
 
+        // Read before the losses are applied: the others' dice start from the board as it was.
+        var fromTroopsBefore = context.From.TroopCount;
+        var toTroopsBefore = context.To.TroopCount;
+        var defenderPlayerId = context.To.OwnerId;
+
         var attackerDice = diceRoller.Roll(dto.AttackingTroopsCount);
         var defenderDice = diceRoller.Roll(BattleService.DefenderDiceFor(context.To.TroopCount));
         var battle = BattleService.Fight(attackerDice, defenderDice);
+        var round = new BlitzRoundDto(
+            AttackerDice: battle.SortedAttackerDice,
+            DefenderDice: battle.SortedDefenderDice,
+            AttackerLosses: battle.AttackerLosses,
+            DefenderLosses: battle.DefenderLosses,
+            Comparisons: DiceComparisonDto.From(battle));
 
         context.Game.ApplyBattleLosses(context.From, context.To, battle);
 
@@ -64,14 +77,18 @@ public sealed class GameplayService(
                 cancellationToken);
         }
 
+        // Announced to the other participants once the change is saved (see GameUpdatePublisher).
+        attackRolls.Add(new AttackRolledMessage(
+            context.Game.Id, context.PlayerId, defenderPlayerId, context.From.Id, context.To.Id,
+            fromTroopsBefore, toTroopsBefore, round, conquered));
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new AttackResultDto(
             AttackerLosses: battle.AttackerLosses,
             DefenderLosses: battle.DefenderLosses,
-            AttackerDice: battle.SortedAttackerDice,
-            DefenderDice: battle.SortedDefenderDice,
-            Comparisons: DiceComparisonDto.From(battle),
+            AttackerDice: round.AttackerDice,
+            DefenderDice: round.DefenderDice,
+            Comparisons: round.Comparisons,
             TerritoryConquered: conquered,
             TroopsMoved: troopsMoved);
     }

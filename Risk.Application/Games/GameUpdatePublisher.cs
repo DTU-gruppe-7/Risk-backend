@@ -23,7 +23,8 @@ public sealed class GameUpdatePublisher(
     IGameRepository games,
     IMapRepository map,
     IGameRealtime realtime,
-    ForcedCardTradeGuard forcedCardTrade)
+    ForcedCardTradeGuard forcedCardTrade,
+    AttackRollFeed attackRolls)
 {
     /// <param name="gameIds">The games that changed.</param>
     /// <param name="cardHandovers">Bonus cards that got a new owner in the same change.</param>
@@ -43,6 +44,8 @@ public sealed class GameUpdatePublisher(
             if (await games.GetByIdWithDetailsAsync(gameId, cancellationToken) is not { } game)
                 continue;
 
+            // First the dice, so the clients can hold the result back until the dice have shown it.
+            await SendAttackRollsAsync(game, graph, attackRolls.TakeFor(gameId));
             await SendGameUpdateAsync(game, graph, cancellationToken);
             await SendCardsReceivedAsync(game, cardHandovers ?? []);
         }
@@ -59,6 +62,35 @@ public sealed class GameUpdatePublisher(
 
         foreach (var userId in game.ParticipantUserIds)
             await realtime.SendToUserInGameAsync(game.Id, userId, Build(game, graph, handSize, userId));
+    }
+
+    /// <summary>
+    /// Each attack roll to every participant but the attacker. With fog of war only to those who can see both
+    /// territories, but always to the defender, who saw them before the roll (also when it cost them the territory).
+    /// </summary>
+    private async Task SendAttackRollsAsync(
+        Game game, MapGraph graph, IReadOnlyList<AttackRolledMessage> rolls)
+    {
+        if (rolls.Count == 0)
+            return;
+
+        var identifierOf = game.Territories.ToDictionary(territory => territory.Id, territory => territory.Identifier);
+        foreach (var roll in rolls)
+        {
+            var attackerUserId = game.FindPlayer(roll.AttackerPlayerId)?.UserId;
+            var defenderUserId = roll.DefenderPlayerId is { } defenderId ? game.FindPlayer(defenderId)?.UserId : null;
+
+            foreach (var receiver in game.ParticipantUserIds.Where(id => id != attackerUserId))
+            {
+                var visible = FogOfWar.VisibleTerritoriesForUser(game, graph, receiver);
+                var canSee = visible is null
+                             || receiver == defenderUserId
+                             || (visible.Contains(identifierOf[roll.FromTerritoryId])
+                                 && visible.Contains(identifierOf[roll.ToTerritoryId]));
+                if (canSee)
+                    await realtime.SendAttackRolledToUserInGameAsync(game.Id, receiver, roll);
+            }
+        }
     }
 
     /// <summary>One message per receiving player and reason, sent to that player's user only.</summary>
