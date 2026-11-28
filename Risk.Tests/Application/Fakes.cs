@@ -145,12 +145,14 @@ internal sealed class FakeGameRealtime : IGameRealtime
     public Task SendToGameAsync(Guid gameId, GameUpdateMessage update)
     {
         ToGame.Add((gameId, update));
+        Sent.Add("GameUpdated");
         return Task.CompletedTask;
     }
 
     public Task SendToUserInGameAsync(Guid gameId, Guid userId, GameUpdateMessage update)
     {
         ToUser.Add((gameId, userId, update));
+        Sent.Add("GameUpdated");
         return Task.CompletedTask;
     }
 
@@ -167,6 +169,18 @@ internal sealed class FakeGameRealtime : IGameRealtime
     public Task SendCardsReceivedToUserInGameAsync(Guid gameId, Guid userId, CardsReceivedMessage received)
     {
         CardsReceived.Add((gameId, userId, received));
+        return Task.CompletedTask;
+    }
+
+    public List<(Guid GameId, Guid UserId, AttackRolledMessage Roll)> AttackRolls { get; } = [];
+
+    /// <summary>Which kind of message was sent, in order: "AttackRolled" or "GameUpdated".</summary>
+    public List<string> Sent { get; } = [];
+
+    public Task SendAttackRolledToUserInGameAsync(Guid gameId, Guid userId, AttackRolledMessage roll)
+    {
+        AttackRolls.Add((gameId, userId, roll));
+        Sent.Add("AttackRolled");
         return Task.CompletedTask;
     }
 }

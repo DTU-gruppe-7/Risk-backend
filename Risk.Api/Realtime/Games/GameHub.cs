@@ -15,6 +15,12 @@ public interface IGameClient
 
     /// <summary>The cards the receiver just got (for a conquest or from a player they knocked out). Only sent to the receiver.</summary>
     Task CardsReceived(CardsReceivedMessage received);
+
+    /// <summary>
+    /// An attack roll by another player, sent before the GameUpdated for the same attack. Never sent to the
+    /// attacking user. With fog of war only to those who can see both territories, and always to the defender.
+    /// </summary>
+    Task AttackRolled(AttackRolledMessage roll);
 }
 
 /// <summary>

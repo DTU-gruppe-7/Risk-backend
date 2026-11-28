@@ -20,4 +20,7 @@ public interface IGameRealtime
 
     /// <summary>Tells the given user, and only them, which cards they just got.</summary>
     Task SendCardsReceivedToUserInGameAsync(Guid gameId, Guid userId, CardsReceivedMessage received);
+
+    /// <summary>Shows the given user an attack roll another player made.</summary>
+    Task SendAttackRolledToUserInGameAsync(Guid gameId, Guid userId, AttackRolledMessage roll);
 }

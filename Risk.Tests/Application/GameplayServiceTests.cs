@@ -1,5 +1,6 @@
 using Risk.Application.Common;
 using Risk.Application.DTOs;
+using Risk.Application.Games;
 using Risk.Application.Interfaces.Services;
 using Risk.Application.Services;
 using Risk.Domain.Entities;
@@ -42,6 +43,7 @@ public class GameplayServiceTests
         public required AlternatingDice Dice { get; init; }
         public required FakeBonusCardRepository BonusCards { get; init; }
         public required FakeUnitOfWork UnitOfWork { get; init; }
+        public required AttackRollFeed AttackRolls { get; init; }
     }
 
     /// <summary>
@@ -82,8 +84,9 @@ public class GameplayServiceTests
         var fogOfWar = new FogOfWar(currentUser, new FakeMapRepository());
         var resolver = new ConquestResolver(
             bonusCards, new FakeMissionCardRepository(), new FakeMapRepository());
+        var attackRolls = new AttackRollFeed();
         var service = new GameplayService(
-            access, new FakeMapRepository(), resolver, fogOfWar, unitOfWork, dice);
+            access, new FakeMapRepository(), resolver, fogOfWar, unitOfWork, dice, attackRolls);
 
         return new Fixture
         {
@@ -98,6 +101,7 @@ public class GameplayServiceTests
             Dice = dice,
             BonusCards = bonusCards,
             UnitOfWork = unitOfWork,
+            AttackRolls = attackRolls,
         };
     }
 
@@ -121,6 +125,46 @@ public class GameplayServiceTests
         new(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id, attacking, moving);
 
     // ---- AttackAsync ------------------------------------------------------
+
+    [Fact]
+    public async Task Attack_queues_the_roll_for_the_other_players_with_the_board_as_it_was_before()
+    {
+        var f = Create(fromTroops: 6, toTroops: 3);
+
+        var result = await f.Service.AttackAsync(Attack(f, moving: null, attacking: 3));
+
+        var roll = Assert.Single(f.AttackRolls.TakeFor(f.Game.Id));
+        Assert.Equal(f.Red.Id, roll.AttackerPlayerId);
+        Assert.Equal(f.Blue.Id, roll.DefenderPlayerId);
+        Assert.Equal(f.From.Id, roll.FromTerritoryId);
+        Assert.Equal(f.To.Id, roll.ToTerritoryId);
+        Assert.Equal(6, roll.FromTroopsBefore);
+        Assert.Equal(3, roll.ToTroopsBefore);
+        Assert.Equal(result.AttackerDice, roll.Round.AttackerDice);
+        Assert.Equal(result.DefenderDice, roll.Round.DefenderDice);
+        Assert.Equal(result.DefenderLosses, roll.Round.DefenderLosses);
+        Assert.Equal(result.TerritoryConquered, roll.TerritoryConquered);
+    }
+
+    [Fact]
+    public async Task A_rejected_attack_queues_no_roll()
+    {
+        var f = Create(fromTroops: 2);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => f.Service.AttackAsync(Attack(f, moving: null, attacking: 2)));
+
+        Assert.Empty(f.AttackRolls.TakeFor(f.Game.Id));
+    }
+
+    [Fact]
+    public async Task Blitz_queues_no_roll()
+    {
+        var f = Create();
+
+        await f.Service.BlitzAttackAsync(new BlitzAttackDto(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id));
+
+        Assert.Empty(f.AttackRolls.TakeFor(f.Game.Id));
+    }
 
     [Fact]
     public async Task Attack_conquest_succeeds_while_the_defender_still_owns_other_territories()

@@ -1,5 +1,6 @@
 using Risk.Application.Cards;
 using Risk.Application.Common;
+using Risk.Application.DTOs;
 using Risk.Application.Exceptions;
 using Risk.Application.Games;
 using Risk.Domain.Entities;
@@ -15,7 +16,7 @@ public class GameUpdatePublisherTests
 
     private sealed record Setup(
         Game Game, Player Red, Player Blue, Guid RedUser, Guid BlueUser, Guid HostUser,
-        GameUpdatePublisher Publisher, FakeGameRealtime Realtime);
+        GameUpdatePublisher Publisher, FakeGameRealtime Realtime, AttackRollFeed AttackRolls);
 
     private static Setup Create(bool fog, bool hostPlays = false)
     {
@@ -31,9 +32,11 @@ public class GameUpdatePublisherTests
         var games = new FakeGameRepository();
         games.Add(game);
         var realtime = new FakeGameRealtime();
+        var attackRolls = new AttackRollFeed();
         var publisher = new GameUpdatePublisher(
-            games, new FakeMapRepository(), realtime, new ForcedCardTradeGuard(new FakeBonusCardRepository()));
-        return new Setup(game, red, blue, redUser, blueUser, host, publisher, realtime);
+            games, new FakeMapRepository(), realtime, new ForcedCardTradeGuard(new FakeBonusCardRepository()),
+            attackRolls);
+        return new Setup(game, red, blue, redUser, blueUser, host, publisher, realtime, attackRolls);
     }
 
     [Fact]
@@ -222,5 +225,65 @@ public class GameUpdatePublisherTests
         Assert.Same(s.Game, await access.RequireParticipantAsync(s.Game.Id, s.RedUser));
         Assert.Same(s.Game, await access.RequireParticipantAsync(s.Game.Id, s.HostUser));
         await Assert.ThrowsAsync<ForbiddenException>(() => access.RequireParticipantAsync(s.Game.Id, Guid.NewGuid()));
+    }
+
+    /// <summary>A roll by red from one of their territories into a neighbouring blue one, queued in the feed.</summary>
+    private static AttackRolledMessage QueueRedAttack(Setup s)
+    {
+        var (from, to) = s.Game.Territories
+            .Where(t => t.OwnerId == s.Red.Id)
+            .SelectMany(from => Map.NeighborsOf(from.Identifier)
+                .Select(id => s.Game.Territories.Single(t => t.Identifier == id))
+                .Where(to => to.OwnerId == s.Blue.Id)
+                .Select(to => (from, to)))
+            .First();
+        var roll = new AttackRolledMessage(
+            s.Game.Id, s.Red.Id, s.Blue.Id, from.Id, to.Id, 4, 2,
+            new BlitzRoundDto([6, 5], [4, 3], 0, 2, []), false);
+        s.AttackRolls.Add(roll);
+        return roll;
+    }
+
+    [Fact]
+    public async Task An_attack_roll_goes_to_everyone_but_the_attacker_before_the_game_update()
+    {
+        var s = Create(fog: false);
+        var roll = QueueRedAttack(s);
+
+        await s.Publisher.PublishAsync([s.Game.Id]);
+
+        Assert.Equal(
+            new[] { s.BlueUser, s.HostUser }.Order(),
+            s.Realtime.AttackRolls.Select(m => m.UserId).Order());
+        Assert.All(s.Realtime.AttackRolls, m => Assert.Equal(roll, m.Roll));
+        Assert.Equal(["AttackRolled", "AttackRolled", "GameUpdated"], s.Realtime.Sent);
+        Assert.Empty(s.AttackRolls.TakeFor(s.Game.Id));
+    }
+
+    [Fact]
+    public async Task With_fog_an_attack_roll_only_goes_to_those_who_can_see_it()
+    {
+        var s = Create(fog: true);
+        QueueRedAttack(s);
+
+        await s.Publisher.PublishAsync([s.Game.Id]);
+
+        // The defender always sees it; a host who is not playing sees nothing under fog.
+        var (_, userId, _) = Assert.Single(s.Realtime.AttackRolls);
+        Assert.Equal(s.BlueUser, userId);
+    }
+
+    [Fact]
+    public async Task An_attack_roll_for_another_game_is_kept_for_that_game()
+    {
+        var s = Create(fog: false);
+        var other = QueueRedAttack(s) with { GameId = Guid.NewGuid() };
+        s.AttackRolls.TakeFor(s.Game.Id);
+        s.AttackRolls.Add(other);
+
+        await s.Publisher.PublishAsync([s.Game.Id]);
+
+        Assert.Empty(s.Realtime.AttackRolls);
+        Assert.Single(s.AttackRolls.TakeFor(other.GameId));
     }
 }
