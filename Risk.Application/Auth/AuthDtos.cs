@@ -31,3 +31,17 @@ public sealed record AuthUserResponse(Guid Id, string UserName, string Email)
 /// which the API puts in a cookie instead of the body.
 /// </summary>
 public sealed record AuthResult(AuthResponse Response, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt);
+
+/// <summary>Returned after a successful registration. The user must confirm the email before logging in.</summary>
+/// <param name="Email">The address the confirmation link was sent to.</param>
+public sealed record RegisterResponse(string Email);
+
+/// <summary>An email address, for resending the confirmation link or asking for a password reset.</summary>
+public sealed record EmailRequest(string Email);
+
+/// <summary>The values from the confirmation link.</summary>
+public sealed record ConfirmEmailRequest(string UserId, string Token);
+
+/// <summary>The values from the password reset link plus the new password.</summary>
+/// <param name="NewPassword">Must satisfy the same password policy as registration.</param>
+public sealed record ResetPasswordRequest(string UserId, string Token, string NewPassword);

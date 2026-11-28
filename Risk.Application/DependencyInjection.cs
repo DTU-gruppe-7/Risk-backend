@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<GameDeckSetup>();
         services.AddScoped<FogOfWar>();
         services.AddScoped<AuthService>();
+        services.AddScoped<AccountEmailService>();
+        services.AddSingleton<EmailThrottle>();
         services.AddScoped<UserService>();
         services.AddScoped<GameService>();
         services.AddScoped<PlayerService>();

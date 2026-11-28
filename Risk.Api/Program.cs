@@ -14,6 +14,7 @@ using Risk.Api.Realtime;
 using Risk.Application;
 using Risk.Application.Interfaces;
 using Risk.Infrastructure;
+using Risk.Infrastructure.Email;
 using Risk.Infrastructure.Identity;
 using Risk.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
@@ -100,7 +101,12 @@ builder.Services.AddRealtime();
 builder.Services.AddApplication();
 // Build tools (OpenAPI generation, dotnet ef) construct the host without running it, and must not start timers.
 if (!isDesignTime)
+{
     builder.Services.AddHostedService<TurnTimeoutWorker>();
+    builder.Services.AddHostedService<EmailDispatcher>();
+    // Fejl ved opstart i stedet for ved første mail, fx en manglende API-nøgle i drift.
+    builder.Services.AddOptions<EmailOptions>().ValidateOnStart();
+}
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();

@@ -6,6 +6,7 @@ using Npgsql;
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
 using Risk.Application.Interfaces.Services;
+using Risk.Infrastructure.Email;
 using Risk.Infrastructure.Identity;
 using Risk.Infrastructure.Persistence;
 using Risk.Infrastructure.Repositories;
@@ -45,7 +46,14 @@ public static class DependencyInjection
             })
             .AddRoles<ApplicationRole>()
             .AddPasswordValidator<CommonPasswordValidator>()
-            .AddEntityFrameworkStores<AppDbContext>();
+            .AddEntityFrameworkStores<AppDbContext>()
+            // Tokens til linkene i mailene. De er krypteret med DataProtection-nøglerne nedenfor.
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName);
+        services.Configure<IdentityOptions>(options =>
+            options.Tokens.PasswordResetTokenProvider = PasswordResetTokenProvider.ProviderName);
+        // Bekræftelseslinks (standard-provideren) virker i 24 timer, nulstillingslinks i 1 time.
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
         // OWASP: mindst 210.000 iterationer for PBKDF2-HMAC-SHA512, som Identity bruger. Standarden er 100.000.
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
         services.AddScoped<IIdentityService, IdentityService>();
@@ -61,6 +69,26 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddSingleton(sp =>
             new AuthTokenSettings(sp.GetRequiredService<IOptions<JwtOptions>>().Value.RefreshTokenLifetime));
+
+        // Email: kø i hukommelsen + udbyderen valgt i Email:Provider. Program.cs tjekker konfigurationen ved opstart.
+        services.AddOptions<EmailOptions>()
+            .Bind(configuration.GetSection(EmailOptions.SectionName))
+            .Validate(options => options.Problem() is null, "Ugyldig Email-konfiguration. Se EmailOptions.Problem().");
+        services.AddSingleton<EmailQueue>();
+        services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<EmailQueue>());
+        if (configuration[$"{EmailOptions.SectionName}:Provider"] == EmailOptions.BrevoProvider)
+            services.AddHttpClient<IEmailTransport, BrevoEmailTransport>((sp, http) =>
+            {
+                http.BaseAddress = sp.GetRequiredService<IOptions<EmailOptions>>().Value.Brevo.BaseAddress;
+                http.Timeout = TimeSpan.FromSeconds(15);
+            });
+        else
+            services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
+        services.AddSingleton(sp =>
+        {
+            var email = sp.GetRequiredService<IOptions<EmailOptions>>().Value;
+            return new AuthEmailSettings(email.PublicUrl, TimeSpan.FromSeconds(email.CooldownSeconds));
+        });
 
         // Repositories
         services.AddScoped<IUserRepository, UserRepository>();

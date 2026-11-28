@@ -26,3 +26,17 @@ public sealed class ValidationFailedException(IReadOnlyDictionary<string, string
     public ValidationFailedException(string field, string message)
         : this(new Dictionary<string, string[]> { [field] = [message] }) { }
 }
+
+/// <summary>The password was correct, but the email has not been confirmed yet.</summary>
+public sealed class EmailNotConfirmedException()
+    : ApplicationExceptionBase("Confirm your email before you log in.")
+{
+    public const string Code = "EmailNotConfirmed";
+}
+
+/// <summary>A link from an email (confirmation or password reset) is invalid, expired or already used.</summary>
+public sealed class InvalidTokenException()
+    : ApplicationExceptionBase("The link is invalid or has expired.")
+{
+    public const string Code = "InvalidToken";
+}

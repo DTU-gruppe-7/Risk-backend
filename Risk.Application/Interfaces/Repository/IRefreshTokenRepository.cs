@@ -17,6 +17,9 @@ public interface IRefreshTokenRepository
     /// <summary>Revokes every active token from the same login. Runs immediately.</summary>
     Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
+    /// <summary>Revokes every active token the user has, on all devices. Runs immediately.</summary>
+    Task RevokeAllForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken = default);
+
     /// <summary>Deletes the user's tokens that have expired (housekeeping, runs immediately).</summary>
     Task DeleteExpiredAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken = default);
 }

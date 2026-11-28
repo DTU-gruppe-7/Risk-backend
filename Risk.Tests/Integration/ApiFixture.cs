@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Risk.Application.Interfaces;
 using Risk.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 using Npgsql;
@@ -59,8 +62,17 @@ public sealed class ApiFixture : IAsyncLifetime
             .UseSetting("RateLimiting:AuthPermitLimit", "1000")
             .UseSetting("Jwt:Key", "integration-tests-only-signing-key-0123456789")
             .UseSetting("Jwt:Issuer", "risk-tests")
-            .UseSetting("Jwt:Audience", "risk-tests"));
+            .UseSetting("Jwt:Audience", "risk-tests")
+            .UseSetting("Email:Provider", "Smtp")
+            .UseSetting("Email:FromAddress", "noreply@risk.test")
+            .UseSetting("Email:PublicUrl", "https://risk.test")
+            // The throttle has its own unit test. Here it would only stop the tests that resend.
+            .UseSetting("Email:CooldownSeconds", "0")
+            .ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails)));
     }
+
+    /// <summary>Every email the API has sent, instead of sending them.</summary>
+    public CapturingEmailSender Emails { get; } = new();
 
     public async Task DisposeAsync()
     {
@@ -68,7 +80,10 @@ public sealed class ApiFixture : IAsyncLifetime
         await _db.DisposeAsync();
     }
 
-    /// <summary>Registers a new user and returns an HTTP client logged in as them.</summary>
+    /// <summary>
+    /// Registers a new user, confirms the email with the link from the mail, and returns an HTTP client
+    /// logged in as them.
+    /// </summary>
     public async Task<TestUser> RegisterAsync(string name)
     {
         var client = _factory.CreateClient();
@@ -79,6 +94,11 @@ public sealed class ApiFixture : IAsyncLifetime
             new { userName, email, password = Password });
         if (!response.IsSuccessStatusCode)
             throw new InvalidOperationException($"Register failed: {await response.Content.ReadAsStringAsync()}");
+
+        var link = Emails.LatestLink(email, "verify-email");
+        response = await client.PostAsJsonAsync("/api/auth/confirm-email", new { userId = link.UserId, token = link.Token });
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException($"Confirm failed: {await response.Content.ReadAsStringAsync()}");
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var token = body.GetProperty("accessToken").GetString()!;

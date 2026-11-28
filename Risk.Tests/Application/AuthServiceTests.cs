@@ -1,5 +1,6 @@
 using Risk.Application.Auth;
 using Risk.Application.Exceptions;
+using Risk.Application.Interfaces;
 
 namespace Risk.Tests.Application;
 
@@ -13,18 +14,129 @@ public class AuthServiceTests
     private readonly FakeIdentityService _identity = new();
     private readonly FakeRefreshTokenRepository _refreshTokens = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeEmailSender _emails = new();
     private readonly AuthService _auth;
 
     public AuthServiceTests()
     {
-        _auth = new AuthService(new FakeUserRepository(), _identity, new FakeJwtTokenService(), _refreshTokens,
-            _unitOfWork, new AuthTokenSettings(RefreshLifetime), _clock);
+        var users = new FakeUserRepository();
+        var emailSettings = new AuthEmailSettings("https://risk.test", TimeSpan.FromSeconds(60));
+        var accountEmails = new AccountEmailService(_identity, users, _emails,
+            new EmailThrottle(emailSettings, _clock), emailSettings);
+        _auth = new AuthService(users, _identity, new FakeJwtTokenService(), _refreshTokens,
+            _unitOfWork, accountEmails, new AuthTokenSettings(RefreshLifetime), _clock);
     }
 
     private async Task<AuthResult> RegisterAndLoginAsync()
     {
         await _auth.RegisterAsync(new RegisterRequest("Alice", Email, Password));
+        await _auth.ConfirmEmailAsync(LinkFrom(_emails.Sent.Last(), "verify-email"));
         return await _auth.LoginAsync(new LoginRequest(Email, Password));
+    }
+
+    /// <summary>Reads userId and token from the link in the email, like the frontend does from the URL.</summary>
+    private static ConfirmEmailRequest LinkFrom(EmailMessage email, string page)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(email.TextBody,
+            $@"https://risk\.test/{page}\?userId=(?<id>[^&\s]+)&token=(?<token>\S+)");
+        Assert.True(match.Success, $"No {page} link in: {email.TextBody}");
+        return new ConfirmEmailRequest(Uri.UnescapeDataString(match.Groups["id"].Value),
+            Uri.UnescapeDataString(match.Groups["token"].Value));
+    }
+
+    [Fact]
+    public async Task Register_sends_a_confirmation_link_and_does_not_log_in()
+    {
+        var response = await _auth.RegisterAsync(new RegisterRequest("Alice", Email, Password));
+
+        Assert.Equal(Email, response.Email);
+        Assert.Empty(_refreshTokens.Tokens);
+        var email = Assert.Single(_emails.Sent);
+        Assert.Equal(Email, email.To);
+        Assert.Contains("Alice", email.TextBody);
+        LinkFrom(email, "verify-email");
+    }
+
+    [Fact]
+    public async Task Login_before_the_email_is_confirmed_is_refused()
+    {
+        await _auth.RegisterAsync(new RegisterRequest("Alice", Email, Password));
+
+        await Assert.ThrowsAsync<EmailNotConfirmedException>(() => _auth.LoginAsync(new LoginRequest(Email, Password)));
+        // A wrong password still gets the usual answer, so it does not reveal that the account exists unconfirmed.
+        await Assert.ThrowsAsync<AuthenticationFailedException>(
+            () => _auth.LoginAsync(new LoginRequest(Email, "wrong-password-123")));
+    }
+
+    [Fact]
+    public async Task Confirming_logs_in_and_the_link_works_only_once()
+    {
+        await _auth.RegisterAsync(new RegisterRequest("Alice", Email, Password));
+        var link = LinkFrom(_emails.Sent.Last(), "verify-email");
+
+        var result = await _auth.ConfirmEmailAsync(link);
+
+        Assert.Equal(Email, result.Response.User.Email);
+        Assert.NotNull(await _auth.RefreshAsync(result.RefreshToken));
+        await Assert.ThrowsAsync<InvalidTokenException>(() => _auth.ConfirmEmailAsync(link));
+    }
+
+    [Fact]
+    public async Task Resend_is_throttled_per_address()
+    {
+        await _auth.RegisterAsync(new RegisterRequest("Alice", Email, Password));
+
+        await _auth.ResendConfirmationAsync(new EmailRequest(Email));
+        Assert.Single(_emails.Sent);
+
+        _clock.Advance(TimeSpan.FromSeconds(61));
+        await _auth.ResendConfirmationAsync(new EmailRequest(Email.ToUpperInvariant()));
+        Assert.Equal(2, _emails.Sent.Count);
+    }
+
+    [Fact]
+    public async Task Unknown_or_confirmed_addresses_get_no_confirmation_email()
+    {
+        await RegisterAndLoginAsync();
+        _emails.Sent.Clear();
+        _clock.Advance(TimeSpan.FromMinutes(5));
+
+        await _auth.ResendConfirmationAsync(new EmailRequest(Email));
+        await _auth.ResendConfirmationAsync(new EmailRequest("nobody@example.com"));
+        await _auth.ForgotPasswordAsync(new EmailRequest("nobody@example.com"));
+
+        Assert.Empty(_emails.Sent);
+    }
+
+    [Fact]
+    public async Task Reset_password_changes_it_and_ends_every_login()
+    {
+        var phone = await RegisterAndLoginAsync();
+        var laptop = await _auth.LoginAsync(new LoginRequest(Email, Password));
+
+        await _auth.ForgotPasswordAsync(new EmailRequest(Email));
+        var link = LinkFrom(_emails.Sent.Last(), "reset-password");
+        await _auth.ResetPasswordAsync(new ResetPasswordRequest(link.UserId, link.Token, "a-brand-new-long-password"));
+
+        Assert.Null(await _auth.RefreshAsync(phone.RefreshToken));
+        Assert.Null(await _auth.RefreshAsync(laptop.RefreshToken));
+        await Assert.ThrowsAsync<AuthenticationFailedException>(() => _auth.LoginAsync(new LoginRequest(Email, Password)));
+        Assert.NotNull(await _auth.LoginAsync(new LoginRequest(Email, "a-brand-new-long-password")));
+        await Assert.ThrowsAsync<InvalidTokenException>(() =>
+            _auth.ResetPasswordAsync(new ResetPasswordRequest(link.UserId, link.Token, "yet-another-long-password")));
+    }
+
+    [Fact]
+    public async Task Reset_password_also_confirms_the_email()
+    {
+        await _auth.RegisterAsync(new RegisterRequest("Alice", Email, Password));
+        _clock.Advance(TimeSpan.FromMinutes(5));
+
+        await _auth.ForgotPasswordAsync(new EmailRequest(Email));
+        var link = LinkFrom(_emails.Sent.Last(), "reset-password");
+        await _auth.ResetPasswordAsync(new ResetPasswordRequest(link.UserId, link.Token, "a-brand-new-long-password"));
+
+        Assert.NotNull(await _auth.LoginAsync(new LoginRequest(Email, "a-brand-new-long-password")));
     }
 
     [Fact]

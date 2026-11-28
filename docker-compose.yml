@@ -64,14 +64,30 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__Default: *app-db-connection
       Jwt__Key: ${JWT_KEY:?JWT_KEY mangler i miljøet eller .env}
+      # Resten af Email-sektionen kommer fra appsettings.Development.json. I containeren hedder Mailpit "mailpit".
+      Email__Smtp__Host: mailpit
     # Samme port som "dotnet run", så frontendens Vite-proxy virker uden ekstra konfiguration
     ports:
       - "127.0.0.1:5081:8080"
     depends_on:
       migrator:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
     networks:
       - risk-network
+
+  # Fanger alle mails lokalt (bekræftelse og nulstilling af password). Se dem på http://localhost:8025.
+  # Intet sendes videre ud på internettet.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: risk-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"   # webside med indbakken
+      - "127.0.0.1:1025:1025"   # SMTP, som API'et sender til
+    networks:
+      - risk-network
+    restart: unless-stopped
 
 volumes:
   pgdata:
