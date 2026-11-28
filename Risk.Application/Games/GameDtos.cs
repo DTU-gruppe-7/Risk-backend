@@ -165,8 +165,8 @@ public sealed record PlayerSummaryResponse(
 /// so a game is never left behind without its host. Default: the host is not a player yet.</param>
 /// <param name="CardTradeMode">How traded bonus card sets are valued. Default: Progressive.</param>
 public sealed record CreateGameRequest(
-    int? MaxPlayers, int? Timer, int? TurnTimeLimit,
-    bool? HasFogOfWar, bool? HasMissions, int? BlizzardCount = null,
+    int? MaxPlayers = null, int? Timer = null, int? TurnTimeLimit = null,
+    bool? HasFogOfWar = null, bool? HasMissions = null, int? BlizzardCount = null,
     GameVictoryMode? VictoryMode = null,
     string? Color = null, CardTradeMode? CardTradeMode = null);
 

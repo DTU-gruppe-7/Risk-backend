@@ -3237,13 +3237,6 @@
         }
       },
       "CreateGameRequest": {
-        "required": [
-          "maxPlayers",
-          "timer",
-          "turnTimeLimit",
-          "hasFogOfWar",
-          "hasMissions"
-        ],
         "type": "object",
         "properties": {
           "maxPlayers": {
