@@ -43,7 +43,10 @@ public sealed class AccountEmailService(
     private async Task<string> UserNameAsync(AccountToken token, CancellationToken ct) =>
         (await users.GetByIdAsync(token.DomainUserId, ct))?.Username ?? "";
 
+    // userId and token go in the fragment (#), not the query string (?). The browser never sends the
+    // fragment to a server, so the token does not end up in nginx's access log or a Referer header.
+    // The frontend reads it from location.hash and posts it to the API.
     private string Link(string page, AccountToken token) =>
         $"{settings.PublicUrl.TrimEnd('/')}/{page}" +
-        $"?userId={Uri.EscapeDataString(token.AccountId)}&token={Uri.EscapeDataString(token.Token)}";
+        $"#userId={Uri.EscapeDataString(token.AccountId)}&token={Uri.EscapeDataString(token.Token)}";
 }
