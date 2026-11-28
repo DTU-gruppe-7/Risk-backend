@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Risk.Domain.Entities;
-using Risk.Infrastructure.Persistence;
+using Risk.Application.Cards;
 
 namespace Risk.Api.Controllers;
 
@@ -10,111 +8,43 @@ namespace Risk.Api.Controllers;
 [ApiController]
 [Route("api/games/{gameId:guid}/bonus-cards")]
 [Authorize]
-public sealed class BonusCardsController : ControllerBase
+public sealed class BonusCardsController(BonusCardService cards) : ControllerBase
 {
-    private readonly AppDbContext _db;
-
-    public BonusCardsController(AppDbContext db) => _db = db;
-
-    // -------------------------------------------------------------------------
-    // GET /api/games/{gameId}/bonus-cards
-    // -------------------------------------------------------------------------
-
-    /// <summary>Lists bonus cards in a game, optionally filtered by player.</summary>
+    /// <summary>The caller's own cards. Other players' hands and the draw pile are secret.</summary>
     /// <param name="gameId">Game ID.</param>
-    /// <param name="playerId">Optional: only return cards held by this player.</param>
-    /// <response code="200">Card list returned.</response>
+    /// <param name="playerId">Optional; if given it must be the caller's own player id.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <response code="200">The caller's cards (none for a host who only watches).</response>
+    /// <response code="403">Another player's cards were asked for.</response>
     /// <response code="404">Game not found.</response>
     [HttpGet]
     [ProducesResponseType<IEnumerable<BonusCardResponse>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IEnumerable<BonusCardResponse>>> GetAll(Guid gameId, [FromQuery] Guid? playerId)
-    {
-        if (!await _db.Games.AnyAsync(g => g.Id == gameId)) return NotFound();
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IEnumerable<BonusCardResponse>>> GetAll(Guid gameId, [FromQuery] Guid? playerId, CancellationToken ct)
+        => Ok(await cards.GetAllAsync(gameId, playerId, ct));
 
-        var query = _db.BonusCards.Where(b => b.GameId == gameId);
-        if (playerId.HasValue)
-            query = query.Where(b => b.PlayerId == playerId.Value);
+    /// <summary>Trades exactly three cards for escalating reinforcement troops.</summary>
+    [HttpPost("trade-in")]
+    [ProducesResponseType<TradeCardsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TradeCardsResponse>> Trade(
+        Guid gameId, [FromBody] TradeCardsRequest request, CancellationToken ct)
+        => Ok(await cards.TradeAsync(gameId, request, ct));
 
-        var cards = await query.OrderBy(b => b.Type).ToListAsync();
-        return Ok(cards.Select(BonusCardResponse.From));
-    }
-
-    // -------------------------------------------------------------------------
-    // PUT /api/games/{gameId}/bonus-cards/{id}/assign
-    // -------------------------------------------------------------------------
-
-    /// <summary>Assigns a bonus card from the draw pile to a player.</summary>
-    /// <response code="200">Card assigned.</response>
-    /// <response code="400">Card already used or domain rule violated.</response>
-    /// <response code="404">Card not found.</response>
-    [HttpPut("{id:guid}/assign")]
-    [ProducesResponseType<BonusCardResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BonusCardResponse>> Assign(Guid gameId, Guid id, [FromBody] AssignCardRequest request)
-    {
-        var card = await _db.BonusCards
-            .FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId);
-
-        if (card is null) return NotFound();
-
-        try { card.AssignToPlayer(request.PlayerId); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            return BadRequest(ex.Message);
-        }
-
-        await _db.SaveChangesAsync();
-        return Ok(BonusCardResponse.From(card));
-    }
-
-    // -------------------------------------------------------------------------
-    // PUT /api/games/{gameId}/bonus-cards/{id}/use
-    // -------------------------------------------------------------------------
-
-    /// <summary>Marks a bonus card as used (traded in for reinforcements).</summary>
-    /// <response code="200">Card marked as used.</response>
-    /// <response code="400">Card already used.</response>
-    /// <response code="404">Card not found.</response>
-    [HttpPut("{id:guid}/use")]
-    [ProducesResponseType<BonusCardResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BonusCardResponse>> Use(Guid gameId, Guid id)
-    {
-        var card = await _db.BonusCards
-            .FirstOrDefaultAsync(b => b.Id == id && b.GameId == gameId);
-
-        if (card is null) return NotFound();
-
-        try { card.MarkAsUsed(); }
-        catch (InvalidOperationException ex) { return BadRequest(ex.Message); }
-
-        await _db.SaveChangesAsync();
-        return Ok(BonusCardResponse.From(card));
-    }
+    /// <summary>
+    /// Shows what trading the cards would give, without trading them. Works in any phase and for any
+    /// number of cards: anything but a valid set of three gives <c>isValid: false</c>.
+    /// </summary>
+    /// <response code="200">Preview returned.</response>
+    /// <response code="403">A card is not in the caller's hand.</response>
+    [HttpPost("trade-in/preview")]
+    [ProducesResponseType<TradePreviewResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TradePreviewResponse>> PreviewTrade(
+        Guid gameId, [FromBody] TradeCardsRequest request, CancellationToken ct)
+        => Ok(await cards.PreviewTradeAsync(gameId, request, ct));
 }
-
-// -------------------------------------------------------------------------
-// DTOs
-// -------------------------------------------------------------------------
-
-/// <summary>A Risk territory / bonus card.</summary>
-/// <param name="Id">Card ID.</param>
-/// <param name="GameId">Owning game.</param>
-/// <param name="PlayerId">Holder player ID, or null if in draw pile.</param>
-/// <param name="Type">Card symbol type.</param>
-/// <param name="TerritoryIdentifier">Depicted territory slug, or null for Wild cards.</param>
-/// <param name="Used">Whether the card has been traded in.</param>
-public sealed record BonusCardResponse(
-    Guid Id, Guid GameId, Guid? PlayerId,
-    BonusCardType Type, string? TerritoryIdentifier, bool Used)
-{
-    internal static BonusCardResponse From(BonusCard b) =>
-        new(b.Id, b.GameId, b.PlayerId, b.Type, b.TerritoryIdentifier, b.Used);
-}
-
-/// <summary>Payload to assign a card to a player.</summary>
-/// <param name="PlayerId">Player receiving the card.</param>
-public sealed record AssignCardRequest(Guid PlayerId);

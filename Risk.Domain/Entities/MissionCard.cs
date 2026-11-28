@@ -1,3 +1,7 @@
+using Risk.Domain.Common;
+using Risk.Domain.Exceptions;
+using Risk.Domain.Map;
+
 namespace Risk.Domain.Entities;
 
 /// <summary>
@@ -23,6 +27,10 @@ public sealed class MissionCard
     /// <summary>Whether the assigned player has completed this mission.</summary>
     public bool IsCompleted { get; private set; } = false;
 
+    public MissionObjectiveType ObjectiveType { get; private set; }
+    public string? TargetIdentifier { get; private set; }
+    public Guid? TargetPlayerId { get; private set; }
+
     // Navigation properties
     public Game? Game { get; private set; }
     public Player? Player { get; private set; }
@@ -30,37 +38,79 @@ public sealed class MissionCard
     // EF Core requires a parameterless constructor
     private MissionCard() { }
 
-    public MissionCard(Guid gameId, string title, string description)
+    public MissionCard(
+        Guid gameId,
+        string title,
+        string description,
+        MissionObjectiveType objectiveType = MissionObjectiveType.ControlAllTerritories,
+        string? targetIdentifier = null,
+        Guid? targetPlayerId = null)
     {
-        if (gameId == Guid.Empty)
-            throw new ArgumentException("GameId must be a valid GUID.", nameof(gameId));
-        if (string.IsNullOrWhiteSpace(title))
-            throw new ArgumentException("Title must not be empty.", nameof(title));
-        if (string.IsNullOrWhiteSpace(description))
-            throw new ArgumentException("Description must not be empty.", nameof(description));
-
-        GameId = gameId;
-        Title = title.Trim();
-        Description = description.Trim();
+        GameId = Guard.NotEmpty(gameId, nameof(gameId));
+        Title = Guard.NotBlank(title, nameof(title));
+        Description = Guard.NotBlank(description, nameof(description));
+        ObjectiveType = objectiveType;
+        TargetIdentifier = targetIdentifier?.Trim().ToLowerInvariant();
+        TargetPlayerId = targetPlayerId;
     }
 
     public void AssignToPlayer(Guid playerId)
     {
-        if (playerId == Guid.Empty)
-            throw new ArgumentException("PlayerId must be a valid GUID.", nameof(playerId));
+        Guard.NotEmpty(playerId, nameof(playerId));
         if (PlayerId.HasValue)
-            throw new InvalidOperationException("Mission card is already assigned.");
+            throw new BusinessRuleException("Mission card is already assigned.");
 
         PlayerId = playerId;
     }
 
-    public void Complete()
+    public void Complete(Game game, MapGraph map)
     {
         if (!PlayerId.HasValue)
-            throw new InvalidOperationException("Cannot complete an unassigned mission.");
+            throw new BusinessRuleException("Cannot complete an unassigned mission.");
         if (IsCompleted)
-            throw new InvalidOperationException("Mission is already completed.");
+            throw new BusinessRuleException("Mission is already completed.");
+        if (!game.IsMissionVictoryAllowed)
+            throw new BusinessRuleException("A mission cannot be completed before every player has had a turn.");
+        if (!IsSatisfiedBy(game, map, PlayerId.Value))
+            throw new BusinessRuleException("The mission objective has not been completed.");
 
         IsCompleted = true;
     }
+
+    /// <summary>Whether <see cref="Complete"/> would succeed now, for callers that should not throw.</summary>
+    public bool CanBeCompleted(Game game, MapGraph map) =>
+        PlayerId.HasValue &&
+        !IsCompleted &&
+        game.IsMissionVictoryAllowed &&
+        IsSatisfiedBy(game, map, PlayerId.Value);
+
+    public bool IsSatisfiedBy(Game game, MapGraph map, Guid playerId) =>
+        ObjectiveType switch
+        {
+            MissionObjectiveType.ControlAllTerritories => game.ControlsAllTerritories(playerId),
+            MissionObjectiveType.ControlContinent =>
+                !string.IsNullOrWhiteSpace(TargetIdentifier) &&
+                game.Territories
+                    .Where(territory => !territory.IsBlizzard &&
+                        map.ContinentOf(territory.Identifier) == TargetIdentifier)
+                    .All(territory => territory.OwnerId == playerId),
+            MissionObjectiveType.EliminatePlayer =>
+                TargetPlayerId.HasValue &&
+                game.FindPlayer(TargetPlayerId.Value)?.IsEliminated == true,
+            _ => throw new BusinessRuleException("The mission objective is not supported.")
+        };
+
+    public void ReleaseFromPlayer()
+    {
+        PlayerId = null;
+        IsCompleted = false;
+    }
+
+}
+
+public enum MissionObjectiveType
+{
+    ControlAllTerritories,
+    ControlContinent,
+    EliminatePlayer
 }

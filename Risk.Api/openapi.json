@@ -10,7 +10,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Creates a new account and returns a JWT on success.",
+        "summary": "Creates a new account and emails a confirmation link. The user is not logged in:\nlogin is refused until the email is confirmed.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -32,22 +32,22 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "Registration succeeded — JWT returned.",
+          "202": {
+            "description": "The account was created and the confirmation email is on its way.",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthResponse"
+                  "$ref": "#/components/schemas/RegisterResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthResponse"
+                  "$ref": "#/components/schemas/RegisterResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthResponse"
+                  "$ref": "#/components/schemas/RegisterResponse"
                 }
               }
             }
@@ -80,7 +80,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Validates credentials and returns a fresh JWT.",
+        "summary": "Validates credentials, returns an access token and sets the refresh cookie.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -103,7 +103,7 @@
         },
         "responses": {
           "200": {
-            "description": "Login succeeded — JWT returned.",
+            "description": "Login succeeded.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -141,6 +141,278 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The password is correct, but the email is not confirmed (`code: \"EmailNotConfirmed\"`).",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/confirm-email": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Confirms the email with the values from the link, then logs the user in like a login does.\nThe link works once.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed and logged in.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The link is invalid, expired or already used (`code: \"InvalidToken\"`).",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/resend-confirmation": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sends a new confirmation link. Always answers 202, so the response does not reveal\nwhether the address has an account.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "If the address has an unconfirmed account, a new link is on its way."
+          }
+        }
+      }
+    },
+    "/api/Auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sends a link for choosing a new password. Always answers 202, so the response does not\nreveal whether the address has an account.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "If the address has an account, a reset link is on its way."
+          }
+        }
+      }
+    },
+    "/api/Auth/reset-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sets a new password with the values from the reset link. Every login is ended,\nincluding this browser's, so the user logs in again with the new password.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The password is changed."
+          },
+          "400": {
+            "description": "The password violates the policy, or the link is invalid, expired or already used (`code: \"InvalidToken\"`).",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Exchanges the refresh cookie for a new access token. The refresh token is rotated:\nthe old one stops working and a new cookie is set.",
+        "responses": {
+          "200": {
+            "description": "A new access token.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid refresh cookie. The user must log in again.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Ends the login: revokes the refresh token and deletes the cookie. Always succeeds.",
+        "responses": {
+          "204": {
+            "description": "Logged out."
           }
         }
       }
@@ -150,7 +422,7 @@
         "tags": [
           "BonusCards"
         ],
-        "summary": "Lists bonus cards in a game, optionally filtered by player.",
+        "summary": "The caller's own cards. Other players' hands and the draw pile are secret.",
         "parameters": [
           {
             "name": "gameId",
@@ -165,7 +437,7 @@
           {
             "name": "playerId",
             "in": "query",
-            "description": "Optional: only return cards held by this player.",
+            "description": "Optional; if given it must be the caller's own player id.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -174,7 +446,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Card list returned.",
+            "description": "The caller's cards (none for a host who only watches).",
             "content": {
               "text/plain": {
                 "schema": {
@@ -198,6 +470,26 @@
                   "items": {
                     "$ref": "#/components/schemas/BonusCardResponse"
                   }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Another player's cards were asked for.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -225,24 +517,15 @@
         }
       }
     },
-    "/api/games/{gameId}/bonus-cards/{id}/assign": {
-      "put": {
+    "/api/games/{gameId}/bonus-cards/trade-in": {
+      "post": {
         "tags": [
           "BonusCards"
         ],
-        "summary": "Assigns a bonus card from the draw pile to a player.",
+        "summary": "Trades exactly three cards for escalating reinforcement troops.",
         "parameters": [
           {
             "name": "gameId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -255,17 +538,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssignCardRequest"
+                "$ref": "#/components/schemas/TradeCardsRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssignCardRequest"
+                "$ref": "#/components/schemas/TradeCardsRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/AssignCardRequest"
+                "$ref": "#/components/schemas/TradeCardsRequest"
               }
             }
           },
@@ -273,27 +556,47 @@
         },
         "responses": {
           "200": {
-            "description": "Card assigned.",
+            "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/BonusCardResponse"
+                  "$ref": "#/components/schemas/TradeCardsResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BonusCardResponse"
+                  "$ref": "#/components/schemas/TradeCardsResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BonusCardResponse"
+                  "$ref": "#/components/schemas/TradeCardsResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "Card already used or domain rule violated.",
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "text/plain": {
                 "schema": {
@@ -312,8 +615,8 @@
               }
             }
           },
-          "404": {
-            "description": "Card not found.",
+          "409": {
+            "description": "Conflict",
             "content": {
               "text/plain": {
                 "schema": {
@@ -335,12 +638,12 @@
         }
       }
     },
-    "/api/games/{gameId}/bonus-cards/{id}/use": {
-      "put": {
+    "/api/games/{gameId}/bonus-cards/trade-in/preview": {
+      "post": {
         "tags": [
           "BonusCards"
         ],
-        "summary": "Marks a bonus card as used (traded in for reinforcements).",
+        "summary": "Shows what trading the cards would give, without trading them. Works in any phase and for any\nnumber of cards: anything but a valid set of three gives `isValid: false`.",
         "parameters": [
           {
             "name": "gameId",
@@ -350,9 +653,100 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeCardsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeCardsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeCardsRequest"
+              }
+            }
           },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Preview returned.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradePreviewResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradePreviewResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradePreviewResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A card is not in the caller's hand.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{gameId}/gameplay/attack": {
+      "post": {
+        "tags": [
+          "Gameplay"
+        ],
+        "parameters": [
           {
-            "name": "id",
+            "name": "gameId",
             "in": "path",
             "required": true,
             "schema": {
@@ -361,29 +755,69 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttackRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttackRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttackRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
-            "description": "Card marked as used.",
+            "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/BonusCardResponse"
+                  "$ref": "#/components/schemas/AttackResultDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BonusCardResponse"
+                  "$ref": "#/components/schemas/AttackResultDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BonusCardResponse"
+                  "$ref": "#/components/schemas/AttackResultDto"
                 }
               }
             }
           },
           "400": {
-            "description": "Card already used.",
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "text/plain": {
                 "schema": {
@@ -403,7 +837,27 @@
             }
           },
           "404": {
-            "description": "Card not found.",
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "text/plain": {
                 "schema": {
@@ -425,12 +879,11 @@
         }
       }
     },
-    "/api/games/{gameId}/continents": {
-      "get": {
+    "/api/games/{gameId}/gameplay/blitz": {
+      "post": {
         "tags": [
-          "Continents"
+          "Gameplay"
         ],
-        "summary": "Lists all continents in a game.",
         "parameters": [
           {
             "name": "gameId",
@@ -442,38 +895,109 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlitzRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlitzRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlitzRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
-            "description": "Continents returned.",
+            "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContinentSummaryResponse"
-                  }
+                  "$ref": "#/components/schemas/BlitzResultDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContinentSummaryResponse"
-                  }
+                  "$ref": "#/components/schemas/BlitzResultDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContinentSummaryResponse"
-                  }
+                  "$ref": "#/components/schemas/BlitzResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
           },
           "404": {
-            "description": "Game not found.",
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "text/plain": {
                 "schema": {
@@ -495,12 +1019,11 @@
         }
       }
     },
-    "/api/games/{gameId}/continents/{id}": {
-      "get": {
+    "/api/games/{gameId}/gameplay/conquest": {
+      "post": {
         "tags": [
-          "Continents"
+          "Gameplay"
         ],
-        "summary": "Returns a continent with its territory IDs.",
         "parameters": [
           {
             "name": "gameId",
@@ -510,57 +1033,31 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Continent returned.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContinentDetailResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContinentDetailResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContinentDetailResponse"
-                }
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConquestRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConquestRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConquestRequest"
               }
             }
           },
-          "404": {
-            "description": "Continent not found.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -655,6 +1152,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GameDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid settings.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -930,7 +1447,7 @@
         "tags": [
           "Games"
         ],
-        "summary": "Sets the current game phase (Deployment / Attack / Fortify).",
+        "summary": "Ends the current phase and advances to the next phase or player turn.",
         "parameters": [
           {
             "name": "id",
@@ -983,8 +1500,48 @@
               }
             }
           },
+          "403": {
+            "description": "Caller is not part of the game.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Game not found.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game is not in progress.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1006,12 +1563,12 @@
         }
       }
     },
-    "/api/games/{id}/current-player": {
+    "/api/games/{id}/fortify": {
       "put": {
         "tags": [
           "Games"
         ],
-        "summary": "Sets which player's turn it currently is.",
+        "summary": "Moves troops along a connected path during Fortify and ends the turn.",
         "parameters": [
           {
             "name": "id",
@@ -1027,17 +1584,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetCurrentPlayerRequest"
+                "$ref": "#/components/schemas/FortifyRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetCurrentPlayerRequest"
+                "$ref": "#/components/schemas/FortifyRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/SetCurrentPlayerRequest"
+                "$ref": "#/components/schemas/FortifyRequest"
               }
             }
           },
@@ -1045,7 +1602,7 @@
         },
         "responses": {
           "200": {
-            "description": "Current player updated.",
+            "description": "Troops moved and the next player's Deployment phase started.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1064,8 +1621,68 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Game not found.",
+            "description": "Game or territory not found.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Fortification is not allowed in the current game state.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1151,7 +1768,7 @@
         "tags": [
           "Games"
         ],
-        "summary": "Updates game settings. Only allowed while in Lobby state.",
+        "summary": "Updates game settings. Only allowed for the host while in Lobby state.",
         "parameters": [
           {
             "name": "id",
@@ -1200,6 +1817,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GameSettingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid settings.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1267,27 +1904,47 @@
         }
       }
     },
+    "/api/map": {
+      "get": {
+        "tags": [
+          "Map"
+        ],
+        "summary": "Returns the whole board. Never changes at runtime, so clients may cache it.",
+        "responses": {
+          "200": {
+            "description": "Board returned.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/games/{gameId}/mission-cards": {
       "get": {
         "tags": [
           "MissionCards"
         ],
-        "summary": "Lists mission cards in a game. When playerId is provided\nonly that player's card is returned (used for the player to read their own mission).",
+        "summary": "Returns the caller's own mission card(s) in the game. Missions are secret,\nso other players' cards are never returned.",
         "parameters": [
           {
             "name": "gameId",
             "in": "path",
-            "description": "Game ID.",
             "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "playerId",
-            "in": "query",
-            "description": "Optional: filter to a specific player's mission.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -1324,118 +1981,28 @@
               }
             }
           },
+          "403": {
+            "description": "Caller is not part of the game.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Game not found.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/games/{gameId}/mission-cards/{id}/assign": {
-      "put": {
-        "tags": [
-          "MissionCards"
-        ],
-        "summary": "Assigns a mission card to a player.",
-        "parameters": [
-          {
-            "name": "gameId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignMissionRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignMissionRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignMissionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Mission assigned.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissionCardResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissionCardResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MissionCardResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Mission already assigned or domain rule violated.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Mission card not found.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1504,8 +2071,8 @@
               }
             }
           },
-          "400": {
-            "description": "Mission not assigned or already completed.",
+          "403": {
+            "description": "Caller is not part of the game.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1526,6 +2093,26 @@
           },
           "404": {
             "description": "Mission card not found.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mission not assigned or already completed.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1704,7 +2291,7 @@
             }
           },
           "400": {
-            "description": "Already in game or game is full.",
+            "description": "Invalid colour.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1744,7 +2331,7 @@
             }
           },
           "409": {
-            "description": "Game is not in Lobby state.",
+            "description": "Game has started, is full, or the caller is already in it.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1932,7 +2519,7 @@
         "tags": [
           "Players"
         ],
-        "summary": "Marks a player as eliminated.",
+        "summary": "Administrative fallback for eliminating a player who owns no territories. Only the game host may call it.",
         "parameters": [
           {
             "name": "gameId",
@@ -1974,6 +2561,26 @@
               }
             }
           },
+          "403": {
+            "description": "Caller is not the game host.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Player not found.",
             "content": {
@@ -1997,89 +2604,29 @@
         }
       }
     },
-    "/api/games/{gameId}/players/{id}/reinforce": {
-      "put": {
+    "/api/rules/card-trades": {
+      "get": {
         "tags": [
-          "Players"
+          "Rules"
         ],
-        "summary": "Adds reinforcement troops to a player's pool.",
-        "parameters": [
-          {
-            "name": "gameId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReinforceRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReinforceRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReinforceRequest"
-              }
-            }
-          },
-          "required": true
-        },
+        "summary": "The card trade rules: set values in both trade modes, the territory bonus and the forced trade.",
         "responses": {
           "200": {
-            "description": "Troops added.",
+            "description": "Rules returned. They never change at runtime, so clients may cache them.",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayerDetailResponse"
+                  "$ref": "#/components/schemas/CardTradeRulesResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayerDetailResponse"
+                  "$ref": "#/components/schemas/CardTradeRulesResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayerDetailResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Player not found.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
+                  "$ref": "#/components/schemas/CardTradeRulesResponse"
                 }
               }
             }
@@ -2092,7 +2639,7 @@
         "tags": [
           "Territories"
         ],
-        "summary": "Lists all active territories in a game, optionally filtered by owner.",
+        "summary": "Lists every territory's state in a game (blizzards included), optionally filtered by owner.\nEmpty until the game has started. Continents and neighbours come from `GET /api/map`.",
         "parameters": [
           {
             "name": "gameId",
@@ -2172,7 +2719,7 @@
         "tags": [
           "Territories"
         ],
-        "summary": "Returns a single territory including its neighbouring territory IDs.",
+        "summary": "Returns a single territory's state.",
         "parameters": [
           {
             "name": "gameId",
@@ -2199,17 +2746,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerritoryDetailResponse"
+                  "$ref": "#/components/schemas/TerritoryResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerritoryDetailResponse"
+                  "$ref": "#/components/schemas/TerritoryResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TerritoryDetailResponse"
+                  "$ref": "#/components/schemas/TerritoryResponse"
                 }
               }
             }
@@ -2237,12 +2784,12 @@
         }
       }
     },
-    "/api/games/{gameId}/territories/{id}/claim": {
+    "/api/games/{gameId}/territories/{id}/deploy": {
       "put": {
         "tags": [
           "Territories"
         ],
-        "summary": "Claims an unoccupied territory for a player.",
+        "summary": "Deploys troops from the authenticated player's reserve to their territory.",
         "parameters": [
           {
             "name": "gameId",
@@ -2267,17 +2814,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClaimTerritoryRequest"
+                "$ref": "#/components/schemas/DeployTroopsRequest"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClaimTerritoryRequest"
+                "$ref": "#/components/schemas/DeployTroopsRequest"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ClaimTerritoryRequest"
+                "$ref": "#/components/schemas/DeployTroopsRequest"
               }
             }
           },
@@ -2285,7 +2832,7 @@
         },
         "responses": {
           "200": {
-            "description": "Territory claimed.",
+            "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2305,7 +2852,27 @@
             }
           },
           "400": {
-            "description": "Domain rule violation (e.g. already occupied).",
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2325,97 +2892,7 @@
             }
           },
           "404": {
-            "description": "Territory not found.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/games/{gameId}/territories/{id}/troops": {
-      "put": {
-        "tags": [
-          "Territories"
-        ],
-        "summary": "Adds or removes troops from a territory.",
-        "parameters": [
-          {
-            "name": "gameId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTroopsRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTroopsRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTroopsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Troops updated.",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/TerritoryResponse"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TerritoryResponse"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TerritoryResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Domain rule violation (e.g. removing more troops than present).",
+            "description": "Not Found",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2434,8 +2911,8 @@
               }
             }
           },
-          "404": {
-            "description": "Territory not found.",
+          "409": {
+            "description": "Conflict",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2510,7 +2987,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Updates the authenticated user's display name.",
+        "summary": "Updates the authenticated user's name.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2552,6 +3029,26 @@
               }
             }
           },
+          "400": {
+            "description": "Name is empty.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "User not found.",
             "content": {
@@ -2578,62 +3075,243 @@
   },
   "components": {
     "schemas": {
-      "AssignCardRequest": {
+      "AttackRequest": {
         "required": [
-          "playerId"
+          "fromTerritoryId",
+          "toTerritoryId",
+          "attackingTroopsCount"
         ],
         "type": "object",
         "properties": {
-          "playerId": {
+          "fromTerritoryId": {
             "type": "string",
-            "description": "Player receiving the card.",
+            "description": "The attacking territory (territory state id).",
             "format": "uuid"
+          },
+          "toTerritoryId": {
+            "type": "string",
+            "description": "The defending territory (territory state id).",
+            "format": "uuid"
+          },
+          "attackingTroopsCount": {
+            "type": "integer",
+            "description": "How many dice the attacker rolls: 1–3, leaving one troop behind.",
+            "format": "int32"
+          },
+          "defendingTroopsCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Ignored: the server always rolls as many dice as the defender may. Will be removed.",
+            "format": "int32"
+          },
+          "movingTroopsCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Troops to move in if the territory is conquered; null leaves the conquest pending.",
+            "format": "int32"
           }
-        },
-        "description": "Payload to assign a card to a player."
+        }
       },
-      "AssignMissionRequest": {
+      "AttackResultDto": {
         "required": [
-          "playerId"
+          "attackerLosses",
+          "defenderLosses",
+          "attackerDice",
+          "defenderDice",
+          "comparisons",
+          "territoryConquered"
         ],
         "type": "object",
         "properties": {
-          "playerId": {
-            "type": "string",
-            "description": "Player who receives this mission.",
-            "format": "uuid"
+          "attackerLosses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defenderLosses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attackerDice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "defenderDice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiceComparisonDto"
+            }
+          },
+          "territoryConquered": {
+            "type": "boolean"
+          },
+          "troopsMoved": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
-        },
-        "description": "Payload to assign a mission card to a player."
+        }
       },
       "AuthResponse": {
         "required": [
-          "userId",
-          "displayName",
-          "email",
-          "token"
+          "accessToken",
+          "user"
         ],
         "type": "object",
         "properties": {
-          "userId": {
+          "accessToken": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUserResponse"
+          }
+        }
+      },
+      "AuthUserResponse": {
+        "required": [
+          "id",
+          "userName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
             "type": "string",
-            "description": "The stable domain user ID.",
             "format": "uuid"
           },
-          "displayName": {
-            "type": "string",
-            "description": "Publicly visible in-game name."
+          "userName": {
+            "type": "string"
           },
           "email": {
-            "type": "string",
-            "description": "The user's email address."
-          },
-          "token": {
-            "type": "string",
-            "description": "Signed JWT — include as `Authorization: Bearer {token}` on subsequent requests."
+            "type": "string"
           }
-        },
-        "description": "Returned after a successful register or login."
+        }
+      },
+      "BattleSide": {
+        "enum": [
+          "Attacker",
+          "Defender"
+        ]
+      },
+      "BlitzRequest": {
+        "required": [
+          "fromTerritoryId",
+          "toTerritoryId"
+        ],
+        "type": "object",
+        "properties": {
+          "fromTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "movingTroopsCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "BlitzResultDto": {
+        "required": [
+          "totalAttackerLosses",
+          "totalDefenderLosses",
+          "territoryConquered",
+          "remainingAttackingTerritoryTroops",
+          "remainingDefendingTerritoryTroops",
+          "rounds"
+        ],
+        "type": "object",
+        "properties": {
+          "totalAttackerLosses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalDefenderLosses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "territoryConquered": {
+            "type": "boolean"
+          },
+          "remainingAttackingTerritoryTroops": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remainingDefendingTerritoryTroops": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlitzRoundDto"
+            }
+          },
+          "troopsMoved": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "BlitzRoundDto": {
+        "required": [
+          "attackerDice",
+          "defenderDice",
+          "attackerLosses",
+          "defenderLosses",
+          "comparisons"
+        ],
+        "type": "object",
+        "properties": {
+          "attackerDice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "defenderDice": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "attackerLosses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defenderLosses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiceComparisonDto"
+            }
+          }
+        }
       },
       "BonusCardResponse": {
         "required": [
@@ -2648,12 +3326,10 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Card ID.",
             "format": "uuid"
           },
           "gameId": {
             "type": "string",
-            "description": "Owning game.",
             "format": "uuid"
           },
           "playerId": {
@@ -2661,239 +3337,311 @@
               "null",
               "string"
             ],
-            "description": "Holder player ID, or null if in draw pile.",
             "format": "uuid"
           },
           "type": {
-            "description": "Card symbol type.",
             "$ref": "#/components/schemas/BonusCardType"
           },
           "territoryIdentifier": {
             "type": [
               "null",
               "string"
-            ],
-            "description": "Depicted territory slug, or null for Wild cards."
+            ]
           },
           "used": {
-            "type": "boolean",
-            "description": "Whether the card has been traded in."
+            "type": "boolean"
           }
-        },
-        "description": "A Risk territory / bonus card."
+        }
       },
       "BonusCardType": {
-        "type": "integer"
+        "enum": [
+          "Infantry",
+          "Cavalry",
+          "Artillery",
+          "Wild"
+        ]
       },
-      "ClaimTerritoryRequest": {
+      "CardTradeMode": {
+        "enum": [
+          "Progressive",
+          "Fixed"
+        ]
+      },
+      "CardTradeRulesResponse": {
         "required": [
-          "playerId"
+          "fixedSets",
+          "firstProgressiveValues",
+          "ownedTerritoryBonus",
+          "cardsPerTrade",
+          "forcedTradeHandSize"
         ],
         "type": "object",
         "properties": {
-          "playerId": {
-            "type": "string",
-            "description": "Player claiming the territory.",
-            "format": "uuid"
-          },
-          "initialTroops": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Troops to place on claim (minimum 1).",
-            "format": "int32",
-            "default": 1
-          }
-        },
-        "description": "Payload to claim a territory for a player."
-      },
-      "ContinentDetailResponse": {
-        "required": [
-          "id",
-          "gameId",
-          "name",
-          "captureBonus",
-          "territoryIds"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Continent ID.",
-            "format": "uuid"
-          },
-          "gameId": {
-            "type": "string",
-            "description": "Owning game.",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "Continent name."
-          },
-          "captureBonus": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Bonus troops for controlling all territories.",
-            "format": "int32"
-          },
-          "territoryIds": {
+          "fixedSets": {
             "type": "array",
             "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "IDs of territories belonging to this continent."
+              "$ref": "#/components/schemas/CardTradeSetResponse"
+            }
+          },
+          "firstProgressiveValues": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "ownedTerritoryBonus": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cardsPerTrade": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "forcedTradeHandSize": {
+            "type": "integer",
+            "format": "int32"
           }
-        },
-        "description": "Full continent detail including territory IDs."
+        }
       },
-      "ContinentSummaryResponse": {
+      "CardTradeSetResponse": {
         "required": [
-          "id",
-          "gameId",
-          "name",
-          "captureBonus",
-          "territoryCount"
+          "types",
+          "troops"
         ],
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "description": "Continent ID.",
-            "format": "uuid"
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BonusCardType"
+            }
           },
-          "gameId": {
-            "type": "string",
-            "description": "Owning game.",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "Continent name."
-          },
-          "captureBonus": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Bonus troops for controlling all territories.",
-            "format": "int32"
-          },
-          "territoryCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Number of territories in this continent.",
+          "troops": {
+            "type": "integer",
             "format": "int32"
           }
-        },
-        "description": "Lightweight continent for list views."
+        }
+      },
+      "ConfirmEmailRequest": {
+        "required": [
+          "userId",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "ConquestRequest": {
+        "required": [
+          "fromTerritoryId",
+          "toTerritoryId",
+          "movingTroopsCount"
+        ],
+        "type": "object",
+        "properties": {
+          "fromTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "movingTroopsCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "CreateGameRequest": {
-        "required": [
-          "maxPlayers",
-          "timer",
-          "turnTimeLimit",
-          "hasFogOfWar",
-          "hasMissions"
-        ],
         "type": "object",
         "properties": {
           "maxPlayers": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
-            "description": "2–6. Default: 6.",
-            "format": "int32"
-          },
-          "timer": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "description": "Total game time limit in seconds. 0 = unlimited.",
             "format": "int32"
           },
           "turnTimeLimit": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
-            "description": "Per-turn time limit in seconds. 0 = unlimited.",
             "format": "int32"
           },
           "hasFogOfWar": {
             "type": [
               "null",
               "boolean"
-            ],
-            "description": "Enable fog-of-war. Default: false."
+            ]
           },
           "hasMissions": {
             "type": [
               "null",
               "boolean"
+            ]
+          },
+          "blizzardCount": {
+            "type": [
+              "null",
+              "integer"
             ],
-            "description": "Enable secret mission cards. Default: false."
+            "format": "int32"
+          },
+          "victoryMode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GameVictoryMode"
+              }
+            ]
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cardTradeMode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CardTradeMode"
+              }
+            ]
           }
-        },
-        "description": "Payload to create a new game. All fields are optional; defaults apply."
+        }
+      },
+      "DeployTroopsRequest": {
+        "required": [
+          "troops"
+        ],
+        "type": "object",
+        "properties": {
+          "troops": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DiceComparisonDto": {
+        "required": [
+          "attackerDie",
+          "defenderDie",
+          "winner"
+        ],
+        "type": "object",
+        "properties": {
+          "attackerDie": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defenderDie": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "winner": {
+            "$ref": "#/components/schemas/BattleSide"
+          }
+        }
+      },
+      "EmailRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "FortifyRequest": {
+        "required": [
+          "fromTerritoryId",
+          "toTerritoryId",
+          "troops"
+        ],
+        "type": "object",
+        "properties": {
+          "fromTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "troops": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "GameDetailResponse": {
         "required": [
           "id",
+          "version",
           "hostId",
           "state",
+          "winnerId",
           "currentPlayerId",
           "currentPhase",
           "settings",
           "players",
           "createdAt",
           "startedAt",
-          "endedAt"
+          "endedAt",
+          "turnStartedAt",
+          "round",
+          "pendingConquest",
+          "cardSetsTraded",
+          "upcomingTradeValues"
         ],
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "description": "Game ID.",
             "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
           },
           "hostId": {
             "type": "string",
-            "description": "Domain user ID of the host.",
             "format": "uuid"
           },
           "state": {
-            "description": "Current game state.",
             "$ref": "#/components/schemas/GameState"
+          },
+          "winnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "currentPlayerId": {
             "type": [
               "null",
               "string"
             ],
-            "description": "Player whose turn it is (null if not started).",
             "format": "uuid"
           },
           "currentPhase": {
-            "description": "Current turn phase.",
             "$ref": "#/components/schemas/GamePhase"
           },
           "settings": {
@@ -2902,7 +3650,6 @@
                 "type": "null"
               },
               {
-                "description": "Game settings snapshot.",
                 "$ref": "#/components/schemas/GameSettingResponse"
               }
             ]
@@ -2911,12 +3658,10 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlayerSummaryResponse"
-            },
-            "description": "Participating players."
+            }
           },
           "createdAt": {
             "type": "string",
-            "description": "When the game was created.",
             "format": "date-time"
           },
           "startedAt": {
@@ -2924,7 +3669,6 @@
               "null",
               "string"
             ],
-            "description": "When the game started (null if not yet started).",
             "format": "date-time"
           },
           "endedAt": {
@@ -2932,24 +3676,60 @@
               "null",
               "string"
             ],
-            "description": "When the game ended (null if not finished).",
             "format": "date-time"
+          },
+          "turnStartedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingConquest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PendingConquestResponse"
+              }
+            ]
+          },
+          "cardSetsTraded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "upcomingTradeValues": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
-        },
-        "description": "Full game details including settings and players."
+        }
       },
       "GamePhase": {
-        "type": "integer"
+        "enum": [
+          "Deployment",
+          "Attack",
+          "Fortify"
+        ]
       },
       "GameSettingResponse": {
         "required": [
           "id",
           "gameId",
           "maxPlayers",
-          "timer",
           "turnTimeLimit",
           "hasFogOfWar",
-          "hasMissions"
+          "hasMissions",
+          "victoryMode",
+          "blizzardCount",
+          "cardTradeMode"
         ],
         "type": "object",
         "properties": {
@@ -2962,27 +3742,11 @@
             "format": "uuid"
           },
           "maxPlayers": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "timer": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "turnTimeLimit": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "hasFogOfWar": {
@@ -2990,12 +3754,25 @@
           },
           "hasMissions": {
             "type": "boolean"
+          },
+          "victoryMode": {
+            "$ref": "#/components/schemas/GameVictoryMode"
+          },
+          "blizzardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cardTradeMode": {
+            "$ref": "#/components/schemas/CardTradeMode"
           }
-        },
-        "description": "Game configuration snapshot."
+        }
       },
       "GameState": {
-        "type": "integer"
+        "enum": [
+          "Lobby",
+          "InProgress",
+          "Finished"
+        ]
       },
       "GameSummaryResponse": {
         "required": [
@@ -3004,49 +3781,65 @@
           "state",
           "playerCount",
           "maxPlayers",
-          "createdAt"
+          "hasFogOfWar",
+          "victoryMode",
+          "blizzardCount",
+          "turnTimeLimit",
+          "createdAt",
+          "players"
         ],
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "description": "Game ID.",
             "format": "uuid"
           },
           "hostId": {
             "type": "string",
-            "description": "Domain user ID of the host.",
             "format": "uuid"
           },
           "state": {
-            "description": "Current game state.",
             "$ref": "#/components/schemas/GameState"
           },
           "playerCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Number of players currently in the game.",
+            "type": "integer",
             "format": "int32"
           },
           "maxPlayers": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Maximum players allowed (from settings).",
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasFogOfWar": {
+            "type": "boolean"
+          },
+          "victoryMode": {
+            "$ref": "#/components/schemas/GameVictoryMode"
+          },
+          "blizzardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "turnTimeLimit": {
+            "type": "integer",
             "format": "int32"
           },
           "createdAt": {
             "type": "string",
-            "description": "When the game was created.",
             "format": "date-time"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LobbyPlayerResponse"
+            }
           }
-        },
-        "description": "Lightweight game summary for list views."
+        }
+      },
+      "GameVictoryMode": {
+        "enum": [
+          "CompleteConquest",
+          "Mission"
+        ]
       },
       "JoinGameRequest": {
         "required": [
@@ -3055,11 +3848,30 @@
         "type": "object",
         "properties": {
           "color": {
-            "type": "string",
-            "description": "Requested board colour (e.g. \"red\", \"blue\")."
+            "type": "string"
           }
-        },
-        "description": "Payload to join a game."
+        }
+      },
+      "LobbyPlayerResponse": {
+        "required": [
+          "id",
+          "userId",
+          "color"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "color": {
+            "type": "string"
+          }
+        }
       },
       "LoginRequest": {
         "required": [
@@ -3074,8 +3886,70 @@
           "password": {
             "type": "string"
           }
-        },
-        "description": "Payload required to authenticate."
+        }
+      },
+      "MapContinentResponse": {
+        "required": [
+          "id",
+          "name",
+          "captureBonus"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "captureBonus": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MapResponse": {
+        "required": [
+          "continents",
+          "territories"
+        ],
+        "type": "object",
+        "properties": {
+          "continents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapContinentResponse"
+            }
+          },
+          "territories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapTerritoryResponse"
+            }
+          }
+        }
+      },
+      "MapTerritoryResponse": {
+        "required": [
+          "id",
+          "continentId",
+          "neighborIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "continentId": {
+            "type": "string"
+          },
+          "neighborIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "MissionCardResponse": {
         "required": [
@@ -3084,18 +3958,19 @@
           "playerId",
           "title",
           "description",
-          "isCompleted"
+          "isCompleted",
+          "objectiveType",
+          "targetIdentifier",
+          "targetPlayerId"
         ],
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "description": "Card ID.",
             "format": "uuid"
           },
           "gameId": {
             "type": "string",
-            "description": "Owning game.",
             "format": "uuid"
           },
           "playerId": {
@@ -3103,23 +3978,68 @@
               "null",
               "string"
             ],
-            "description": "Assigned player ID, or null if unassigned.",
             "format": "uuid"
           },
           "title": {
-            "type": "string",
-            "description": "Short mission title."
+            "type": "string"
           },
           "description": {
-            "type": "string",
-            "description": "Full victory condition."
+            "type": "string"
           },
           "isCompleted": {
-            "type": "boolean",
-            "description": "Whether the mission has been completed."
+            "type": "boolean"
+          },
+          "objectiveType": {
+            "$ref": "#/components/schemas/MissionObjectiveType"
+          },
+          "targetIdentifier": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "targetPlayerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
-        },
-        "description": "A mission card."
+        }
+      },
+      "MissionObjectiveType": {
+        "enum": [
+          "ControlAllTerritories",
+          "ControlContinent",
+          "EliminatePlayer"
+        ]
+      },
+      "PendingConquestResponse": {
+        "required": [
+          "fromTerritoryId",
+          "toTerritoryId",
+          "minTroops",
+          "maxTroops"
+        ],
+        "type": "object",
+        "properties": {
+          "fromTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toTerritoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minTroops": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxTroops": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "PingResponse": {
         "required": [
@@ -3152,60 +4072,46 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Player ID.",
             "format": "uuid"
           },
           "gameId": {
             "type": "string",
-            "description": "The game this player belongs to.",
             "format": "uuid"
           },
           "userId": {
             "type": "string",
-            "description": "Domain user ID.",
             "format": "uuid"
           },
           "color": {
-            "type": "string",
-            "description": "Board colour."
+            "type": "string"
           },
           "reinforcementTroops": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Troops available to place.",
+            "type": "integer",
             "format": "int32"
           },
           "isEliminated": {
-            "type": "boolean",
-            "description": "Whether the player has been eliminated."
+            "type": "boolean"
           },
           "turnOrder": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "1-indexed turn order.",
+            "type": "integer",
             "format": "int32"
           },
           "joinedAt": {
             "type": "string",
-            "description": "When the player joined.",
             "format": "date-time"
           }
-        },
-        "description": "Full player details."
+        }
       },
       "PlayerSummaryResponse": {
         "required": [
           "id",
           "userId",
+          "userName",
           "color",
           "turnOrder",
-          "isEliminated"
+          "reinforcementTroops",
+          "isEliminated",
+          "mustTradeCards"
         ],
         "type": "object",
         "properties": {
@@ -3217,22 +4123,27 @@
             "type": "string",
             "format": "uuid"
           },
+          "userName": {
+            "type": "string"
+          },
           "color": {
             "type": "string"
           },
           "turnOrder": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
+            "format": "int32"
+          },
+          "reinforcementTroops": {
+            "type": "integer",
             "format": "int32"
           },
           "isEliminated": {
             "type": "boolean"
+          },
+          "mustTradeCards": {
+            "type": "boolean"
           }
-        },
-        "description": "Lightweight player summary embedded in game responses."
+        }
       },
       "ProblemDetails": {
         "type": "object",
@@ -3250,11 +4161,9 @@
             ]
           },
           "status": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -3274,58 +4183,52 @@
       },
       "RegisterRequest": {
         "required": [
-          "displayName",
+          "userName",
           "email",
           "password"
         ],
         "type": "object",
         "properties": {
-          "displayName": {
-            "type": "string",
-            "description": "Publicly visible name shown in-game."
+          "userName": {
+            "type": "string"
           },
           "email": {
-            "type": "string",
-            "description": "Email address used for login."
+            "type": "string"
           },
           "password": {
-            "type": "string",
-            "description": "Must satisfy the configured password policy (min 12 chars)."
+            "type": "string"
           }
-        },
-        "description": "Payload required to create a new account."
+        }
       },
-      "ReinforceRequest": {
+      "RegisterResponse": {
         "required": [
-          "troops"
+          "email"
         ],
         "type": "object",
         "properties": {
-          "troops": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Number of troops to add (must be positive).",
-            "format": "int32"
+          "email": {
+            "type": "string"
           }
-        },
-        "description": "Payload to add reinforcement troops to a player."
+        }
       },
-      "SetCurrentPlayerRequest": {
+      "ResetPasswordRequest": {
         "required": [
-          "playerId"
+          "userId",
+          "token",
+          "newPassword"
         ],
         "type": "object",
         "properties": {
-          "playerId": {
-            "type": "string",
-            "description": "ID of the player whose turn it now is.",
-            "format": "uuid"
+          "userId": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
           }
-        },
-        "description": "Payload to set the active player."
+        }
       },
       "SetPhaseRequest": {
         "required": [
@@ -3334,123 +4237,117 @@
         "type": "object",
         "properties": {
           "phase": {
-            "description": "New phase.",
             "$ref": "#/components/schemas/GamePhase"
           }
-        },
-        "description": "Payload to change the current game phase."
-      },
-      "TerritoryDetailResponse": {
-        "required": [
-          "id",
-          "continentId",
-          "identifier",
-          "ownerId",
-          "troopCount",
-          "active",
-          "neighborIds"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Territory ID.",
-            "format": "uuid"
-          },
-          "continentId": {
-            "type": "string",
-            "description": "Owning continent.",
-            "format": "uuid"
-          },
-          "identifier": {
-            "type": "string",
-            "description": "Stable slug."
-          },
-          "ownerId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "Current owner player ID, or null.",
-            "format": "uuid"
-          },
-          "troopCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Stationed troops.",
-            "format": "int32"
-          },
-          "active": {
-            "type": "boolean",
-            "description": "Active in this game."
-          },
-          "neighborIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "IDs of adjacent territories."
-          }
-        },
-        "description": "Territory detail including neighbouring territory IDs."
+        }
       },
       "TerritoryResponse": {
         "required": [
           "id",
-          "continentId",
           "identifier",
           "ownerId",
           "troopCount",
-          "active"
+          "isBlizzard"
         ],
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "description": "Territory ID.",
-            "format": "uuid"
-          },
-          "continentId": {
-            "type": "string",
-            "description": "Owning continent.",
             "format": "uuid"
           },
           "identifier": {
-            "type": "string",
-            "description": "Stable slug (e.g. \"north-africa\")."
+            "type": "string"
           },
           "ownerId": {
             "type": [
               "null",
               "string"
             ],
-            "description": "Player ID of current owner, or null if unoccupied.",
             "format": "uuid"
           },
           "troopCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Troops currently stationed here.",
+            "type": "integer",
             "format": "int32"
           },
-          "active": {
-            "type": "boolean",
-            "description": "Whether the territory is active in this game."
+          "isBlizzard": {
+            "type": "boolean"
           }
-        },
-        "description": "Territory state without neighbours."
+        }
+      },
+      "TradeCardsRequest": {
+        "required": [
+          "cardIds"
+        ],
+        "type": "object",
+        "properties": {
+          "cardIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "TradeCardsResponse": {
+        "required": [
+          "troopsAwarded"
+        ],
+        "type": "object",
+        "properties": {
+          "troopsAwarded": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bonusTerritoryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "bonusTroops": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "TradePreviewResponse": {
+        "required": [
+          "isValid",
+          "troops",
+          "bonusTerritoryId",
+          "bonusTroops"
+        ],
+        "type": "object",
+        "properties": {
+          "isValid": {
+            "type": "boolean"
+          },
+          "troops": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "bonusTerritoryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "bonusTroops": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "UpdateGameSettingRequest": {
         "required": [
           "maxPlayers",
-          "timer",
           "turnTimeLimit",
           "hasFogOfWar",
           "hasMissions"
@@ -3458,27 +4355,11 @@
         "type": "object",
         "properties": {
           "maxPlayers": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "timer": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "turnTimeLimit": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "hasFogOfWar": {
@@ -3486,45 +4367,49 @@
           },
           "hasMissions": {
             "type": "boolean"
+          },
+          "blizzardCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "victoryMode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GameVictoryMode"
+              }
+            ]
+          },
+          "cardTradeMode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CardTradeMode"
+              }
+            ]
           }
-        },
-        "description": "Payload to fully replace game settings."
-      },
-      "UpdateTroopsRequest": {
-        "required": [
-          "delta"
-        ],
-        "type": "object",
-        "properties": {
-          "delta": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "description": "Positive to add troops, negative to remove.",
-            "format": "int32"
-          }
-        },
-        "description": "Payload to add or remove troops from a territory."
+        }
       },
       "UpdateUserRequest": {
         "required": [
-          "displayName"
+          "userName"
         ],
         "type": "object",
         "properties": {
-          "displayName": {
-            "type": "string",
-            "description": "New display name."
+          "userName": {
+            "type": "string"
           }
-        },
-        "description": "Payload to update a user profile."
+        }
       },
       "UserResponse": {
         "required": [
           "id",
-          "displayName",
+          "userName",
           "email",
           "createdAt"
         ],
@@ -3532,24 +4417,19 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Stable domain user ID (also the JWT sub claim).",
             "format": "uuid"
           },
-          "displayName": {
-            "type": "string",
-            "description": "In-game display name."
+          "userName": {
+            "type": "string"
           },
           "email": {
-            "type": "string",
-            "description": "Email address."
+            "type": "string"
           },
           "createdAt": {
             "type": "string",
-            "description": "When the account was created.",
             "format": "date-time"
           }
-        },
-        "description": "Public profile of a domain user."
+        }
       },
       "ValidationProblemDetails": {
         "type": "object",
@@ -3567,11 +4447,9 @@
             ]
           },
           "status": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -3608,10 +4486,13 @@
       "name": "BonusCards"
     },
     {
-      "name": "Continents"
+      "name": "Gameplay"
     },
     {
       "name": "Games"
+    },
+    {
+      "name": "Map"
     },
     {
       "name": "MissionCards"
@@ -3621,6 +4502,9 @@
     },
     {
       "name": "Players"
+    },
+    {
+      "name": "Rules"
     },
     {
       "name": "Territories"

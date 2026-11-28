@@ -1,0 +1,76 @@
+name: Oppetid
+
+# Tjekker dev og prod udefra hvert 10. minut. Kører på GitHubs servere, så det opdager også,
+# hvis hele VM'en er nede. Det kan monitoring på VM'en ikke selv.
+on:
+  schedule:
+    - cron: "7-59/10 * * * *"   # ikke på hele 10-minutter, hvor GitHub har mest travlt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Tjek ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [prod, dev]
+    env:
+      ENV_NAME: ${{ matrix.env }}
+      URL: ${{ matrix.env == 'prod' && vars.PROD_URL || vars.DEV_URL }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Kald /api/map
+        id: check
+        run: |
+          # Tre forsøg med pause, så et enkelt netværksblip ikke giver alarm.
+          # /api/map rammer både API'et og databasen.
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$URL/api/map" || true)
+            if [ "$code" = "200" ]; then echo "status=up" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 20
+          done
+          echo "status=down" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      # Mailen sendes af GitHub: issuet tildeles dem i ALERT_ASSIGNEES (GitHub-brugernavne, adskilt
+      # med komma), og GitHub mailer dem, når det oprettes, og når det lukkes med en kommentar.
+      # Ingen mailtjeneste og ingen nøgle, og det virker, også når hele VM'en er nede.
+      # (Før: Resend, der uden eget domæne kun kunne sende til kontoejeren. Brevo kan ikke bruges
+      # herfra, fordi GitHubs runnere skifter IP, og Brevo kun tager imod fra godkendte IP'er.)
+      - name: Opret eller luk issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ steps.check.outputs.status }}
+          CODE: ${{ steps.check.outputs.code }}
+          ALERT_ASSIGNEES: ${{ vars.ALERT_ASSIGNEES }}
+        run: |
+          title="Nedetid: $ENV_NAME"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+          gh label create nedetid --color B60205 --description "Oppetidstjekket kunne ikke nå siden" --force > /dev/null
+          open=$(gh issue list --state open --label nedetid --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+
+          if [ "$STATUS" = "down" ] && [ -z "$open" ]; then
+            body="$URL/api/map svarede ikke med 200 efter tre forsøg (sidste svar: ${CODE:-ingen forbindelse}). Kørsel: $run_url"
+            issue=$(gh issue create --title "$title" --label nedetid --body "$body")
+            # For sig selv, så et forkert brugernavn i variablen ikke forhindrer, at issuet bliver oprettet.
+            if [ -n "$ALERT_ASSIGNEES" ]; then
+              gh issue edit "$issue" --add-assignee "$ALERT_ASSIGNEES" > /dev/null ||
+                echo "::warning::Kunne ikke tildele $issue til '$ALERT_ASSIGNEES'. Tjek variablen ALERT_ASSIGNEES."
+            else
+              echo "::warning::ALERT_ASSIGNEES er ikke sat, så ingen får en mail om $issue."
+            fi
+          elif [ "$STATUS" = "up" ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "Oppe igen: $URL svarer. Kørsel: $run_url"
+          fi
