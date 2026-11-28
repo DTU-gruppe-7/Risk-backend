@@ -42,26 +42,20 @@ jobs:
           echo "status=down" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
-      - name: Opret eller luk issue, og send mail
+      # Mailen sendes af GitHub: issuet tildeles dem i ALERT_ASSIGNEES (GitHub-brugernavne, adskilt
+      # med komma), og GitHub mailer dem, når det oprettes, og når det lukkes med en kommentar.
+      # Ingen mailtjeneste og ingen nøgle, og det virker, også når hele VM'en er nede.
+      # (Før: Resend, der uden eget domæne kun kunne sende til kontoejeren. Brevo kan ikke bruges
+      # herfra, fordi GitHubs runnere skifter IP, og Brevo kun tager imod fra godkendte IP'er.)
+      - name: Opret eller luk issue
         env:
           GH_TOKEN: ${{ github.token }}
           STATUS: ${{ steps.check.outputs.status }}
           CODE: ${{ steps.check.outputs.code }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          ALERT_FROM: ${{ vars.ALERT_FROM }}
-          ALERT_EMAILS: ${{ vars.ALERT_EMAILS }}
+          ALERT_ASSIGNEES: ${{ vars.ALERT_ASSIGNEES }}
         run: |
           title="Nedetid: $ENV_NAME"
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-
-          send_mail() {
-            [ -n "$RESEND_API_KEY" ] || return 0
-            jq -n --arg from "$ALERT_FROM" --arg to "$ALERT_EMAILS" --arg subject "$1" --arg text "$2" \
-              '{from: $from, to: ($to | split(";")), subject: $subject, text: $text}' |
-              curl -fsS https://api.resend.com/emails \
-                -H "Authorization: Bearer $RESEND_API_KEY" -H 'Content-Type: application/json' \
-                --data-binary @- > /dev/null
-          }
 
           gh label create nedetid --color B60205 --description "Oppetidstjekket kunne ikke nå siden" --force > /dev/null
           open=$(gh issue list --state open --label nedetid --json number,title \
@@ -69,9 +63,14 @@ jobs:
 
           if [ "$STATUS" = "down" ] && [ -z "$open" ]; then
             body="$URL/api/map svarede ikke med 200 efter tre forsøg (sidste svar: ${CODE:-ingen forbindelse}). Kørsel: $run_url"
-            gh issue create --title "$title" --label nedetid --body "$body"
-            send_mail "Risk $ENV_NAME er nede" "$body"
+            issue=$(gh issue create --title "$title" --label nedetid --body "$body")
+            # For sig selv, så et forkert brugernavn i variablen ikke forhindrer, at issuet bliver oprettet.
+            if [ -n "$ALERT_ASSIGNEES" ]; then
+              gh issue edit "$issue" --add-assignee "$ALERT_ASSIGNEES" > /dev/null ||
+                echo "::warning::Kunne ikke tildele $issue til '$ALERT_ASSIGNEES'. Tjek variablen ALERT_ASSIGNEES."
+            else
+              echo "::warning::ALERT_ASSIGNEES er ikke sat, så ingen får en mail om $issue."
+            fi
           elif [ "$STATUS" = "up" ] && [ -n "$open" ]; then
-            gh issue close "$open" --comment "Oppe igen. Kørsel: $run_url"
-            send_mail "Risk $ENV_NAME er oppe igen" "$URL svarer igen. Kørsel: $run_url"
+            gh issue close "$open" --comment "Oppe igen: $URL svarer. Kørsel: $run_url"
           fi
