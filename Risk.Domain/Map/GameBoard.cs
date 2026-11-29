@@ -20,13 +20,13 @@ public sealed class GameBoard
 
         var unknown = _territories.Keys.FirstOrDefault(id => !map.Contains(id));
         if (unknown is not null)
-            throw new DomainValidationException($"Territory '{unknown}' is not on the map.");
+            throw new DomainValidationException("InvalidMapData", $"Territory '{unknown}' is not on the map.");
     }
 
     public Territory this[string territoryId] =>
         _territories.TryGetValue(territoryId, out var territory)
             ? territory
-            : throw new DomainValidationException($"Territory '{territoryId}' is not part of this game.");
+            : throw new DomainValidationException("InvalidMapData", $"Territory '{territoryId}' is not part of this game.");
 
     public bool IsBlizzard(string territoryId) => this[territoryId].IsBlizzard;
 

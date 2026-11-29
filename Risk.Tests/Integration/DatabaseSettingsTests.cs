@@ -8,8 +8,8 @@ namespace Risk.Tests.Integration;
 [Collection(ApiCollection.Name)]
 public sealed class DatabaseSettingsTests(ApiFixture api)
 {
-    // JIT-kompilering kostede 100+ ms pr. query og fik dev-databasen til at bruge det meste af en CPU
-    // (opgave 26). Testen kører mod en rigtig Postgres og tjekker den forbindelse, API'et selv bygger.
+    // JIT compilation cost 100+ ms per query and made the dev database use most of a CPU
+    // (task 26). The test runs against a real Postgres and checks the connection the API builds itself.
     [Fact]
     public async Task The_api_connection_has_jit_turned_off()
     {
@@ -23,8 +23,8 @@ public sealed class DatabaseSettingsTests(ApiFixture api)
         Assert.Equal("off", jit);
     }
 
-    // Npgsqls standard er 100 forbindelser, men Postgres har kun 97 ledige. I stresstesten gav det
-    // fejlen 53300, og en pulje på 20 gav mere gennemløb på én CPU (opgave 27).
+    // Npgsql's default is 100 connections, but Postgres has only 97 free. In the stress test that gave
+    // error 53300, and a pool of 20 gave more throughput on one CPU (task 27).
     [Fact]
     public async Task The_api_connection_pool_is_limited()
     {

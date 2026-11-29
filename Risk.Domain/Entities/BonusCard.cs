@@ -1,4 +1,5 @@
 using Risk.Domain.Common;
+using Risk.Domain.Events;
 using Risk.Domain.Exceptions;
 
 namespace Risk.Domain.Entities;
@@ -7,7 +8,7 @@ namespace Risk.Domain.Entities;
 /// A Risk territory card held by a player. Matching sets of three cards
 /// can be traded in for bonus reinforcement troops.
 /// </summary>
-public sealed class BonusCard
+public sealed class BonusCard : AggregateRoot
 {
     public Guid Id { get; private set; } = Guid.CreateVersion7();
 
@@ -46,28 +47,20 @@ public sealed class BonusCard
     {
         Guard.NotEmpty(playerId, nameof(playerId));
         if (Used)
-            throw new BusinessRuleException("Cannot assign a card that has already been used.");
+            throw new BusinessRuleException("CardAlreadyUsed", "Cannot assign a card that has already been used.");
 
+        var previousPlayerId = PlayerId;
         PlayerId = playerId;
+        if (previousPlayerId != playerId)
+            Raise(new BonusCardHandedOver(this, previousPlayerId));
     }
 
     public void MarkAsUsed()
     {
         if (Used)
-            throw new BusinessRuleException("Card has already been used.");
+            throw new BusinessRuleException("CardAlreadyUsed", "Card has already been used.");
 
         Used = true;
-        PlayerId = null;
-    }
-
-    public bool Matches(BonusCard other) =>
-        Type == other.Type && Type != BonusCardType.Wild;
-
-    public void ReturnToDeck()
-    {
-        if (Used)
-            return;
-
         PlayerId = null;
     }
 }

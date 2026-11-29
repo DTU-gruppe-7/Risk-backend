@@ -1,5 +1,5 @@
 using Risk.Application.Games;
-using Risk.Application.Services;
+using Risk.Application.Gameplay;
 using Risk.Domain.Entities;
 using Risk.Domain.Map;
 
@@ -138,14 +138,14 @@ public class TurnTimeoutServiceTests
     }
 
     [Fact]
-    public async Task The_timeout_that_completes_the_winning_conquest_finishes_the_game()
+    public async Task The_timeout_that_completes_the_winning_conquest_ends_the_game_with_a_winner()
     {
         var f = Create(blueOnlyHasTarget: true);
 
         var advanced = await f.Service.AdvanceTimedOutTurnsAsync(f.TimedOutAt);
 
         Assert.Equal(0, advanced);
-        Assert.Equal(GameState.Finished, f.Game.State);
+        Assert.Equal(GameState.Concluding, f.Game.State);
         Assert.Equal(f.Red.Id, f.Game.WinnerId);
         Assert.Equal(1, f.UnitOfWork.SaveCount);
     }

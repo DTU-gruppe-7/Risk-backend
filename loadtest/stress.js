@@ -1,15 +1,15 @@
-// Stresstest: hvor mange lobby-indlæsninger i sekundet kan én instans klare?
-// Kør mod testbackenden med serverens grænser (docker-compose.loadtest.yml).
+// Stress test: how many lobby loads per second can one instance handle?
+// Run against the test backend with the server's limits (docker-compose.loadtest.yml).
 //   k6 run loadtest/stress.js
-// Én iteration = én lobby-indlæsning (games, map, rules). Raten stiger i trin, indtil
-// p95 passerer 1 s eller over 5 % fejler. Så stopper testen af sig selv.
+// One iteration = one lobby load (games, map, rules). The rate rises in steps until
+// p95 passes 1 s or more than 5 % fail. Then the test stops by itself.
 import http from 'k6/http'
 import { check } from 'k6'
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:5081'
 const USERS = 20
 
-// Hvert trin: 20 s op til raten, 40 s ved raten. Tallene er lobby-indlæsninger pr. sekund (3 requests hver).
+// Each step: 20 s up to the rate, 40 s at the rate. The numbers are lobby loads per second (3 requests each).
 const RATES = [10, 25, 50, 75, 100, 150, 200, 300]
 const stages = RATES.flatMap((rate) => [
   { duration: '20s', target: rate },
@@ -37,7 +37,7 @@ export const options = {
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
 }
 
-// Kører én gang før testen. Registreringerne tæller ikke med i scenariets tal.
+// Runs once before the test. The registrations do not count in the scenario's numbers.
 export function setup() {
   const tokens = []
   for (let i = 0; i < USERS; i++) {

@@ -7,9 +7,6 @@ namespace Risk.Infrastructure.Repositories;
 
 public class BonusCardRepository(AppDbContext context) : Repository<BonusCard>(context), IBonusCardRepository
 {
-    public Task<BonusCard?> GetAsync(Guid gameId, Guid cardId, CancellationToken cancellationToken = default) =>
-        _dbSet.FirstOrDefaultAsync(b => b.Id == cardId && b.GameId == gameId, cancellationToken);
-
     public Task<BonusCard?> GetNextUnassignedAsync(Guid gameId, CancellationToken cancellationToken = default) =>
         _dbSet
             .Where(b => b.GameId == gameId && b.PlayerId == null && !b.Used)
@@ -35,9 +32,6 @@ public class BonusCardRepository(AppDbContext context) : Repository<BonusCard>(c
 
 public class MissionCardRepository(AppDbContext context) : Repository<MissionCard>(context), IMissionCardRepository
 {
-    public Task<MissionCard?> GetAsync(Guid gameId, Guid cardId, CancellationToken cancellationToken = default) =>
-        _dbSet.FirstOrDefaultAsync(m => m.Id == cardId && m.GameId == gameId, cancellationToken);
-
     public Task<MissionCard?> GetByPlayerIdAsync(
         Guid gameId, Guid playerId, CancellationToken cancellationToken = default) =>
         _dbSet.FirstOrDefaultAsync(

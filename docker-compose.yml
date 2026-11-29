@@ -1,9 +1,9 @@
-﻿# Lokal udvikling. Samme flow som på serveren: db → migrator (engangs) → api.
+﻿# Local development. The same flow as on the server: db → migrator (one-off) → api.
 #
-#   docker compose up -d --build           hele backenden i Docker (API på :5081)
-#   docker compose up -d --build migrator  kun db + migrationer, kør så API'et med dotnet watch
+#   docker compose up -d --build           the whole backend in Docker (API on :5081)
+#   docker compose up -d --build migrator  only db + migrations, then run the API with dotnet watch
 
-# Samme hærdning som i drift, så fejl som skrivning til et read-only filsystem opdages lokalt
+# The same hardening as in production, so errors such as writing to a read-only file system are caught locally
 x-hardening: &hardening
   read_only: true
   cap_drop: [ALL]
@@ -36,7 +36,7 @@ services:
       - risk-network
     restart: unless-stopped
 
-  # EF migration bundle fra Dockerfilens migrator-target. Kører én gang og stopper.
+  # EF migration bundle from the Dockerfile's migrator target. Runs once and stops.
   migrator:
     <<: *hardening
     build:
@@ -64,9 +64,9 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__Default: *app-db-connection
       Jwt__Key: ${JWT_KEY:?JWT_KEY mangler i miljøet eller .env}
-      # Resten af Email-sektionen kommer fra appsettings.Development.json. I containeren hedder Mailpit "mailpit".
+      # The rest of the Email section comes from appsettings.Development.json. In the container Mailpit is called "mailpit".
       Email__Smtp__Host: mailpit
-    # Samme port som "dotnet run", så frontendens Vite-proxy virker uden ekstra konfiguration
+    # The same port as "dotnet run", so the frontend's Vite proxy works without extra configuration
     ports:
       - "127.0.0.1:5081:8080"
     depends_on:
@@ -77,14 +77,14 @@ services:
     networks:
       - risk-network
 
-  # Fanger alle mails lokalt (bekræftelse og nulstilling af password). Se dem på http://localhost:8025.
-  # Intet sendes videre ud på internettet.
+  # Catches every mail locally (confirmation and password reset). See them at http://localhost:8025.
+  # Nothing is sent on to the internet.
   mailpit:
     image: axllent/mailpit:v1.27
     container_name: risk-mailpit
     ports:
-      - "127.0.0.1:8025:8025"   # webside med indbakken
-      - "127.0.0.1:1025:1025"   # SMTP, som API'et sender til
+      - "127.0.0.1:8025:8025"   # web page with the inbox
+      - "127.0.0.1:1025:1025"   # SMTP, which the API sends to
     networks:
       - risk-network
     restart: unless-stopped

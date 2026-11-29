@@ -1,6 +1,6 @@
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
-using Risk.Application.Services;
+using Risk.Application.Gameplay;
 using Risk.Domain.Entities;
 
 namespace Risk.Application.Games;
@@ -40,7 +40,10 @@ public sealed class TurnTimeoutService(
                 await conquestResolver.AwardConquestCardAsync(game, playerId, cancellationToken);
 
             if (game.AdvanceIfTurnTimedOut(graph, now, Random.Shared))
+            {
                 advanced++;
+                await conquestResolver.EvaluateMissionAtTurnStartAsync(game, cancellationToken);
+            }
         }
 
         if (changed)

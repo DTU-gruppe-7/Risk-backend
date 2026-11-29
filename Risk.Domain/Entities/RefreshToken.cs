@@ -1,13 +1,13 @@
 namespace Risk.Domain.Entities;
 
 /// <summary>
-/// En refresh token, som serveren kender den. Selve token-strengen gemmes aldrig,
-/// kun dens SHA-256-hash, så et læk af databasen ikke giver adgang til nogens konto.
+/// A refresh token as the server knows it. The token string itself is never stored,
+/// only its SHA-256 hash, so a database leak gives no access to anyone's account.
 /// </summary>
 /// <remarks>
-/// Alle tokens fra samme login deler <see cref="FamilyId"/>. Ved hver refresh tilbagekaldes
-/// den gamle token og en ny udstedes i samme familie (rotation). Bliver en allerede brugt
-/// token sendt igen, er den sandsynligvis stjålet, og hele familien tilbagekaldes.
+/// Every token from the same login shares <see cref="FamilyId"/>. On every refresh the old token
+/// is revoked and a new one is issued in the same family (rotation). If an already used
+/// token is sent again, it was probably stolen, and the whole family is revoked.
 /// </remarks>
 public sealed class RefreshToken
 {
@@ -19,7 +19,7 @@ public sealed class RefreshToken
     public DateTimeOffset ExpiresAt { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
 
-    // EF Core kræver en parameterløs konstruktør
+    // EF Core requires a parameterless constructor
     private RefreshToken() { }
 
     public RefreshToken(Guid userId, Guid familyId, string tokenHash, DateTimeOffset createdAt, DateTimeOffset expiresAt)

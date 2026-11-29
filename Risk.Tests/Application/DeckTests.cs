@@ -1,6 +1,7 @@
 using Risk.Application.Games;
 using Risk.Domain.Entities;
 using Risk.Domain.Map;
+using Risk.Domain.Services;
 
 namespace Risk.Tests.Application;
 

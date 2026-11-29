@@ -31,11 +31,11 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- openapi.json genereres ved hvert build, ved siden af csproj-filen -->
+    <!-- openapi.json is generated on every build, next to the csproj file -->
     <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
     <OpenApiDocumentsDirectory>.</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
-    <!-- XML-kommentarer bliver til beskrivelser i OpenAPI-dokumentet -->
+    <!-- XML comments become descriptions in the OpenAPI document -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>

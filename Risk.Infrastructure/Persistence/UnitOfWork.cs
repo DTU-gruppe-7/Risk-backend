@@ -2,32 +2,30 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Risk.Application.Exceptions;
-using Risk.Application.Games;
 using Risk.Application.Interfaces;
-using Risk.Domain.Entities;
+using Risk.Domain.Common;
+using Risk.Domain.Events;
 
 namespace Risk.Infrastructure.Persistence;
 
 /// <summary>
-/// Commits changes and then tells the clients watching a game about it. Changed games are read from
-/// the change tracker, so every use case (and the turn timeout worker) pushes updates without
-/// having to remember to. Bonus cards that got a new owner are read the same way, so the player who
-/// got them is told (<see cref="CardHandover"/>).
+/// Commits changes, then hands the domain events the saved entities raised to the
+/// <see cref="IDomainEventDispatcher"/>. What the events mean (which clients to tell) is decided there,
+/// not here. Events are only dispatched once a change is final: after the save, or after the commit
+/// inside a transaction.
 /// </summary>
 public sealed class UnitOfWork(
     AppDbContext context,
-    GameUpdatePublisher publisher,
+    IDomainEventDispatcher dispatcher,
     ILogger<UnitOfWork> logger) : IUnitOfWork
 {
-    private readonly HashSet<Guid> _changedGameIds = [];
-    private readonly List<CardHandover> _cardHandovers = [];
+    private readonly List<IDomainEvent> _savedEvents = [];
     private bool _inTransaction;
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        // Must be read before saving: afterwards every entry is Unchanged.
-        var changed = ChangedGameIds();
-        var handovers = CardHandovers();
+        // Taken before saving: a change that fails to save takes its events with it.
+        var events = TakeDomainEvents();
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -38,11 +36,11 @@ public sealed class UnitOfWork(
             throw new ConcurrencyConflictException(ex);
         }
 
-        _changedGameIds.UnionWith(changed);
-        _cardHandovers.AddRange(handovers);
+        _savedEvents.AddRange(events);
+
         // Inside a transaction nothing is final until it commits.
         if (!_inTransaction)
-            await PublishAsync(cancellationToken);
+            await DispatchAsync(cancellationToken);
     }
 
     public async Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
@@ -52,48 +50,27 @@ public sealed class UnitOfWork(
         return new Transaction(this, transaction);
     }
 
-    private List<Guid> ChangedGameIds() =>
-        context.ChangeTracker.Entries()
-            .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .Select(entry => entry.Entity switch
-            {
-                Game game => game.Id,
-                Player player => player.GameId,
-                Territory territory => territory.GameId,
-                GameSetting settings => settings.GameId,
-                BonusCard card => card.GameId,
-                MissionCard card => card.GameId,
-                _ => Guid.Empty,
-            })
-            .Where(id => id != Guid.Empty)
+    private List<IDomainEvent> TakeDomainEvents() =>
+        context.ChangeTracker.Entries<AggregateRoot>()
+            .SelectMany(entry => entry.Entity.TakeDomainEvents())
             .ToList();
 
-    /// <summary>Bonus cards about to get a new owner, with who held them before (null: the draw pile).</summary>
-    private List<CardHandover> CardHandovers() =>
-        context.ChangeTracker.Entries<BonusCard>()
-            .Where(entry => entry.State == EntityState.Modified && entry.Property(card => card.PlayerId).IsModified)
-            .Select(entry => new CardHandover(entry.Entity, entry.Property(card => card.PlayerId).OriginalValue))
-            .Where(handover => handover.Card.PlayerId is not null && handover.Card.PlayerId != handover.PreviousPlayerId)
-            .ToList();
-
-    private async Task PublishAsync(CancellationToken cancellationToken)
+    private async Task DispatchAsync(CancellationToken cancellationToken)
     {
-        if (_changedGameIds.Count == 0)
+        if (_savedEvents.Count == 0)
             return;
 
-        var gameIds = _changedGameIds.ToList();
-        var handovers = _cardHandovers.ToList();
-        _changedGameIds.Clear();
-        _cardHandovers.Clear();
+        var events = _savedEvents.ToList();
+        _savedEvents.Clear();
         try
         {
-            await publisher.PublishAsync(gameIds, handovers, cancellationToken);
+            await dispatcher.DispatchAsync(events, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // The change is already saved. A missed push must not turn into a failed request:
             // clients still get the state on their next fetch or rejoin.
-            logger.LogError(exception, "Failed to push updates for games {GameIds}.", gameIds);
+            logger.LogError(exception, "Failed to dispatch {EventCount} domain events of a saved change.", events.Count);
         }
     }
 
@@ -103,18 +80,18 @@ public sealed class UnitOfWork(
         {
             await inner.CommitAsync(cancellationToken);
             owner._inTransaction = false;
-            await owner.PublishAsync(cancellationToken);
+            await owner.DispatchAsync(cancellationToken);
         }
 
-        // Disposing an uncommitted EF transaction rolls it back, so nothing is pushed.
+        // Disposing an uncommitted EF transaction rolls it back, so its events are dropped.
         public async ValueTask DisposeAsync()
         {
             if (owner._inTransaction)
             {
                 owner._inTransaction = false;
-                owner._changedGameIds.Clear();
-                owner._cardHandovers.Clear();
+                owner._savedEvents.Clear();
             }
+
             await inner.DisposeAsync();
         }
     }

@@ -58,7 +58,7 @@ public sealed class MissionCard
     {
         Guard.NotEmpty(playerId, nameof(playerId));
         if (PlayerId.HasValue)
-            throw new BusinessRuleException("Mission card is already assigned.");
+            throw new BusinessRuleException("MissionAlreadyAssigned", "Mission card is already assigned.");
 
         PlayerId = playerId;
     }
@@ -66,13 +66,13 @@ public sealed class MissionCard
     public void Complete(Game game, MapGraph map)
     {
         if (!PlayerId.HasValue)
-            throw new BusinessRuleException("Cannot complete an unassigned mission.");
+            throw new BusinessRuleException("MissionNotAssigned", "Cannot complete an unassigned mission.");
         if (IsCompleted)
-            throw new BusinessRuleException("Mission is already completed.");
+            throw new BusinessRuleException("MissionAlreadyCompleted", "Mission is already completed.");
         if (!game.IsMissionVictoryAllowed)
-            throw new BusinessRuleException("A mission cannot be completed before every player has had a turn.");
+            throw new BusinessRuleException("MissionTooEarly", "A mission cannot be completed before every player has had a turn.");
         if (!IsSatisfiedBy(game, map, PlayerId.Value))
-            throw new BusinessRuleException("The mission objective has not been completed.");
+            throw new BusinessRuleException("MissionNotCompleted", "The mission objective has not been completed.");
 
         IsCompleted = true;
     }
@@ -97,7 +97,7 @@ public sealed class MissionCard
             MissionObjectiveType.EliminatePlayer =>
                 TargetPlayerId.HasValue &&
                 game.FindPlayer(TargetPlayerId.Value)?.IsEliminated == true,
-            _ => throw new BusinessRuleException("The mission objective is not supported.")
+            _ => throw new BusinessRuleException("InvalidGameState", "The mission objective is not supported.")
         };
 
     public void ReleaseFromPlayer()

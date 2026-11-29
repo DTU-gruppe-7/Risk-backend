@@ -11,9 +11,6 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
     private IQueryable<Game> WithSettingsAndPlayers =>
         _dbSet.Include(g => g.Settings).Include(g => g.Players).ThenInclude(p => p.User);
 
-    public override Task<Game?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        GetAsync(id, cancellationToken);
-
     public Task<Game?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
         WithSettingsAndPlayers.FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
 
@@ -29,25 +26,22 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
             .FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Game>> ListAsync(GameState? state, CancellationToken cancellationToken = default)
-    {
-        var query = WithSettingsAndPlayers.AsNoTracking();
-        if (state.HasValue)
-            query = query.Where(g => g.State == state.Value);
-
-        return await query.OrderByDescending(g => g.CreatedAt).ToListAsync(cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<Game>> GetGamesByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
-    {
-        return await WithSettingsAndPlayers
-            .AsNoTracking()
-            .Where(g => g.Players.Any(p => p.UserId == userId) || g.HostId == userId)
+    public async Task<IReadOnlyList<Game>> ListAsync(
+        IReadOnlyCollection<GameState> states, CancellationToken cancellationToken = default) =>
+        await InStates(WithSettingsAndPlayers.AsNoTracking(), states)
+            .OrderByDescending(g => g.CreatedAt)
             .ToListAsync(cancellationToken);
-    }
 
-    public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default) =>
-        _dbSet.AnyAsync(g => g.Id == id, cancellationToken);
+    public async Task<IReadOnlyList<Game>> GetGamesByUserIdAsync(
+        Guid userId, IReadOnlyCollection<GameState> states, CancellationToken cancellationToken = default) =>
+        await InStates(WithSettingsAndPlayers.AsNoTracking(), states)
+            .Where(g => g.Players.Any(p => p.UserId == userId) || g.HostId == userId)
+            .OrderByDescending(g => g.EndedAt)
+            .ThenByDescending(g => g.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    private static IQueryable<Game> InStates(IQueryable<Game> query, IReadOnlyCollection<GameState> states) =>
+        states.Count == 0 ? query : query.Where(g => states.Contains(g.State));
 
     public async Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default) =>
         await _dbSet
@@ -56,5 +50,11 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
             .Include(g => g.Territories)
             .AsSplitQuery()
             .Where(g => g.State == GameState.InProgress && g.Settings != null && g.Settings.TurnTimeLimit > 0)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Game>> GetConcludingGamesWonBeforeAsync(
+        DateTimeOffset wonBefore, CancellationToken cancellationToken = default) =>
+        await WithSettingsAndPlayers
+            .Where(g => g.State == GameState.Concluding && g.EndedAt <= wonBefore)
             .ToListAsync(cancellationToken);
 }

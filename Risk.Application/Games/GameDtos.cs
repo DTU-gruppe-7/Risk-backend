@@ -5,9 +5,10 @@ namespace Risk.Application.Games;
 
 /// <summary>Lightweight game summary for list views.</summary>
 /// <param name="Id">Game ID.</param>
+/// <param name="Version">Increases on every change to the game. The lobby ignores pushed summaries older than what it has.</param>
 /// <param name="HostId">Domain user ID of the host.</param>
 /// <param name="State">Current game state.</param>
-/// <param name="WinnerId">Winning player ID, or null until a player wins.</param>
+/// <param name="WinnerId">Winning player ID, or null until a player wins (also when the host ended the game).</param>
 /// <param name="PlayerCount">Number of players currently in the game.</param>
 /// <param name="MaxPlayers">Maximum players allowed (from settings).</param>
 /// <param name="HasFogOfWar">Whether fog-of-war is enabled. False if the game has no settings.</param>
@@ -15,15 +16,17 @@ namespace Risk.Application.Games;
 /// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off, also if the game has no settings.</param>
 /// <param name="TurnTimeLimit">Per-turn time limit in seconds. 0 = unlimited, also if the game has no settings.</param>
 /// <param name="CreatedAt">When the game was created.</param>
+/// <param name="EndedAt">When the game was won, or null until then. Also set while the game is Concluding.</param>
 /// <param name="Players">Players in the game, ordered by turn order. Lets the lobby show who has joined and which colors are taken.</param>
 public sealed record GameSummaryResponse(
-    Guid Id, Guid HostId, GameState State,
-    int PlayerCount, int MaxPlayers, bool HasFogOfWar, GameVictoryMode VictoryMode, int BlizzardCount, int TurnTimeLimit, DateTimeOffset CreatedAt,
+    Guid Id, long Version, Guid HostId, GameState State, Guid? WinnerId,
+    int PlayerCount, int MaxPlayers, bool HasFogOfWar, GameVictoryMode VictoryMode, int BlizzardCount, int TurnTimeLimit,
+    DateTimeOffset CreatedAt, DateTimeOffset? EndedAt,
     IReadOnlyList<LobbyPlayerResponse> Players)
 {
     internal static GameSummaryResponse From(Game g) =>
-        new(g.Id, g.HostId, g.State, g.Players.Count, g.MaxPlayers, g.Settings?.HasFogOfWar ?? false, g.Settings?.VictoryMode ?? GameVictoryMode.CompleteConquest, g.Settings?.BlizzardCount ?? 0, g.Settings?.TurnTimeLimit ?? 0,
-        g.CreatedAt,
+        new(g.Id, g.Version, g.HostId, g.State, g.WinnerId, g.Players.Count, g.MaxPlayers, g.Settings?.HasFogOfWar ?? false, g.Settings?.VictoryMode ?? GameVictoryMode.CompleteConquest, g.Settings?.BlizzardCount ?? 0, g.Settings?.TurnTimeLimit ?? 0,
+        g.CreatedAt, g.EndedAt,
             g.Players
                 .OrderBy(p => p.TurnOrder)
                 .Select(LobbyPlayerResponse.From)
@@ -41,7 +44,7 @@ public sealed record GameSummaryResponse(
 /// <param name="Players">Participating players.</param>
 /// <param name="CreatedAt">When the game was created.</param>
 /// <param name="StartedAt">When the game started (null if not yet started).</param>
-/// <param name="EndedAt">When the game ended (null if not finished).</param>
+/// <param name="EndedAt">When the game was won (null until then). Also set while the game is Concluding.</param>
 /// <param name="TurnStartedAt">When the current player's turn started.</param>
 /// <param name="Round">Current round, starting at 1 (0 in the Lobby). Secret missions cannot win the game in round 1.</param>
 /// <param name="PendingConquest">A conquered territory waiting for troops to move in, or null when nothing is pending.</param>
@@ -101,28 +104,6 @@ public sealed record PendingConquestResponse(Guid FromTerritoryId, Guid ToTerrit
     }
 }
 
-/// <summary>
-/// Pushed to clients over the game hub after every change: the same shapes as
-/// <c>GET /api/games/{id}</c> and <c>GET /api/games/{id}/territories</c>, filtered for the receiver.
-/// </summary>
-/// <param name="Game">The game as the receiver may see it.</param>
-/// <param name="Territories">The territories the receiver may see, ordered by identifier.</param>
-public sealed record GameUpdateMessage(GameDetailResponse Game, IReadOnlyList<TerritoryResponse> Territories);
-
-/// <summary>
-/// The territories the current player has picked, sent over the game hub as a visual hint for the
-/// other players. Ids are territory state ids (<see cref="TerritoryResponse.Id"/>). Both null clears the selection.
-/// </summary>
-public sealed record SelectTerritoriesRequest(Guid? SourceTerritoryId, Guid? TargetTerritoryId);
-
-/// <summary>
-/// Pushed over the game hub when the current player's selection changes. Under fog of war a territory
-/// the receiver cannot see is sent as null.
-/// </summary>
-/// <param name="PlayerId">The selecting player's id (<see cref="PlayerSummaryResponse.Id"/>), not the user id.</param>
-public sealed record TerritorySelectionDto(
-    Guid GameId, Guid PlayerId, Guid? SourceTerritoryId, Guid? TargetTerritoryId);
-
 /// <summary>Game configuration snapshot.</summary>
 /// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off.</param>
 /// <param name="CardTradeMode">How traded bonus card sets are valued: Progressive or Fixed.</param>
@@ -141,16 +122,21 @@ public sealed record GameSettingResponse(
 /// <param name="MustTradeCards">
 /// It is this player's turn and they hold so many cards that they must trade before going on.
 /// </param>
+/// <param name="HasSeenResult">The player has seen the result of the won game (<c>POST .../result-seen</c>).</param>
 public sealed record PlayerSummaryResponse(
     Guid Id, Guid UserId, string UserName, string Color, int TurnOrder, int ReinforcementTroops, bool IsEliminated,
-    bool MustTradeCards)
+    bool MustTradeCards, bool HasSeenResult)
 {
     internal static PlayerSummaryResponse From(Player p, bool mustTradeCards) =>
-        new(p.Id, p.UserId, UserNameOf(p), p.Color, p.TurnOrder, p.ReinforcementTroops, p.IsEliminated, mustTradeCards);
+        new(p.Id, p.UserId, PlayerNames.Of(p), p.Color, p.TurnOrder, p.ReinforcementTroops, p.IsEliminated, mustTradeCards,
+            p.HasSeenResult);
+}
 
+internal static class PlayerNames
+{
     // Every repository query that builds game responses includes the user. The fallback only
     // matters for in-memory games in tests, which have no users.
-    private static string UserNameOf(Player p) => p.User?.Username ?? string.Empty;
+    public static string Of(Player p) => p.User?.Username ?? string.Empty;
 }
 
 /// <summary>Payload to create a new game. All fields are optional; defaults apply.</summary>
@@ -169,15 +155,6 @@ public sealed record CreateGameRequest(
     GameVictoryMode? VictoryMode = null,
     string? Color = null, CardTradeMode? CardTradeMode = null);
 
-/// <summary>Payload to fully replace game settings.</summary>
-/// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off.</param>
-/// <param name="CardTradeMode">How traded bonus card sets are valued. Default: Progressive.</param>
-public sealed record UpdateGameSettingRequest(
-    int MaxPlayers, int TurnTimeLimit,
-    bool HasFogOfWar, bool HasMissions, int BlizzardCount = 0,
-    GameVictoryMode? VictoryMode = null,
-    CardTradeMode? CardTradeMode = null);
-
 /// <summary>Payload to change the current game phase.</summary>
 /// <param name="Phase">New phase.</param>
 public sealed record SetPhaseRequest(GamePhase Phase);
@@ -188,9 +165,10 @@ public sealed record FortifyRequest(Guid FromTerritoryId, Guid ToTerritoryId, in
 /// <summary>Minimal player info embedded in the game list.</summary>
 /// <param name="Id">Player ID.</param>
 /// <param name="UserId">Domain user ID of the player.</param>
+/// <param name="UserName">The player's user name, so lists can show who plays (and who won).</param>
 /// <param name="Color">The player's color.</param>
-public sealed record LobbyPlayerResponse(Guid Id, Guid UserId, string Color)
+public sealed record LobbyPlayerResponse(Guid Id, Guid UserId, string UserName, string Color)
 {
     internal static LobbyPlayerResponse From(Player p) =>
-        new(p.Id, p.UserId, p.Color);
+        new(p.Id, p.UserId, PlayerNames.Of(p), p.Color);
 }

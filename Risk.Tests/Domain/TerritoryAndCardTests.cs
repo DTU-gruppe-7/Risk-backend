@@ -34,28 +34,6 @@ public class TerritoryTests
     }
 
     [Fact]
-    public void AdjustTroops_adds_and_removes()
-    {
-        var territory = NewTerritory();
-        territory.Claim(Guid.NewGuid(), 2);
-
-        territory.AdjustTroops(5);
-        territory.AdjustTroops(-3);
-        territory.AdjustTroops(0);
-
-        Assert.Equal(4, territory.TroopCount);
-    }
-
-    [Fact]
-    public void AdjustTroops_cannot_remove_more_than_present()
-    {
-        var territory = NewTerritory();
-        territory.Claim(Guid.NewGuid(), 2);
-
-        Assert.Throws<BusinessRuleException>(() => territory.AdjustTroops(-3));
-    }
-
-    [Fact]
     public void Blizzard_cannot_be_claimed_reinforced_or_conquered()
     {
         var territory = NewTerritory();

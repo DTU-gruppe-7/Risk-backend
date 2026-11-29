@@ -1,9 +1,9 @@
-# Kun til belastningstest med k6 (se loadtest/). Bruges oven på docker-compose.yml:
+# Only for load testing with k6 (see loadtest/). Used on top of docker-compose.yml:
 #   docker compose -p risk-loadtest -f docker-compose.yml -f docker-compose.loadtest.yml up -d --build
-# Eget projektnavn = egen database-volume, så testbrugere ikke havner i udviklingsdatabasen.
+# A separate project name = a separate database volume, so test users never end up in the development database.
 #
-# Grænserne efterligner prod på VM'en (1 vCPU, Xeon E5-2620 v4): samme mem_limit som prod,
-# og API og database deler én CPU. En kerne her er hurtigere end VM'ens, så tallene er et bedste bud.
+# The limits mimic prod on the VM (1 vCPU, Xeon E5-2620 v4): the same mem_limit as prod,
+# and the API and database share one CPU. A core here is faster than the VM's, so the numbers are a best case.
 services:
   db:
     container_name: risk-loadtest-db
@@ -14,5 +14,5 @@ services:
     cpus: 0.5
     mem_limit: 512m
     environment:
-      # Alle virtuelle brugere kommer fra samme IP. Uden en højere grænse giver registrering 429.
+      # All virtual users come from the same IP. Without a higher limit, registration returns 429.
       RateLimiting__AuthPermitLimit: "100000"

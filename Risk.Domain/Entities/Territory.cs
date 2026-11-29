@@ -54,17 +54,10 @@ public sealed class Territory
         Guard.Positive(initialTroops, nameof(initialTroops));
         EnsureNotBlizzard();
         if (OwnerId.HasValue)
-            throw new BusinessRuleException("The territory is already occupied.");
+            throw new BusinessRuleException("InvalidGameState", "The territory is already occupied.");
 
         OwnerId = playerId;
         TroopCount = initialTroops;
-    }
-
-    /// <summary>Adds troops for a positive delta and removes them for a negative one.</summary>
-    public void AdjustTroops(int delta)
-    {
-        if (delta > 0) AddTroops(delta);
-        else if (delta < 0) RemoveTroops(-delta);
     }
 
     public void AddTroops(int count)
@@ -78,7 +71,7 @@ public sealed class Territory
     {
         Guard.Positive(count, nameof(count));
         if (count > TroopCount)
-            throw new BusinessRuleException("Cannot remove more troops than are stationed in the territory.");
+            throw new BusinessRuleException("NotEnoughTroops", "Cannot remove more troops than are stationed in the territory.");
 
         TroopCount -= count;
     }
@@ -94,7 +87,7 @@ public sealed class Territory
     internal void MakeBlizzard()
     {
         if (OwnerId.HasValue)
-            throw new BusinessRuleException("An occupied territory cannot become a blizzard.");
+            throw new BusinessRuleException("InvalidGameState", "An occupied territory cannot become a blizzard.");
 
         IsBlizzard = true;
     }
@@ -102,6 +95,6 @@ public sealed class Territory
     private void EnsureNotBlizzard()
     {
         if (IsBlizzard)
-            throw new BusinessRuleException("The territory is covered by a blizzard.");
+            throw new BusinessRuleException("TerritoryIsBlizzard", "The territory is covered by a blizzard.");
     }
 }

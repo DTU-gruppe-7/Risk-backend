@@ -2,7 +2,9 @@
 
 namespace Risk.Application.Interfaces.Repository;
 
-public interface IUserRepository : IRepository<User>
+public interface IUserRepository
 {
+    Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default);
+    void Add(User user);
 }

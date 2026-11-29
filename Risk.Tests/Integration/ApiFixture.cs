@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Risk.Application.Interfaces;
+using Risk.Application.Interfaces.Repository;
 using Risk.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 using Npgsql;
@@ -39,7 +40,7 @@ public sealed class ApiFixture : IAsyncLifetime
     {
         await _db.StartAsync();
 
-        // Migrationerne kører som databasens ejer, ligesom migratoren gør i drift.
+        // The migrations run as the database owner, like the migrator does in production.
         var ownerOptions = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(_db.GetConnectionString()).Options;
         await using (var owner = new AppDbContext(ownerOptions))
         {
@@ -47,7 +48,7 @@ public sealed class ApiFixture : IAsyncLifetime
             await owner.Database.ExecuteSqlRawAsync("ALTER ROLE risk_app PASSWORD '" + AppPassword + "'");
         }
 
-        // API'et kører som risk_app, ligesom i drift. Mangler API'et en rettighed, fejler testene.
+        // The API runs as risk_app, like in production. If the API lacks a privilege, the tests fail.
         AppConnectionString = new NpgsqlConnectionStringBuilder(_db.GetConnectionString())
         {
             Username = "risk_app",
@@ -111,11 +112,16 @@ public sealed class ApiFixture : IAsyncLifetime
     /// A game hub connection over WebSockets, with the token in the query string exactly like the browser
     /// sends it, so the API's query-token handling is tested too.
     /// </summary>
-    public async Task<HubConnection> ConnectGameHubAsync(TestUser user)
+    public Task<HubConnection> ConnectGameHubAsync(TestUser user) => ConnectHubAsync(user, "hubs/game");
+
+    /// <summary>A lobby hub connection, connected like <see cref="ConnectGameHubAsync"/>.</summary>
+    public Task<HubConnection> ConnectLobbyHubAsync(TestUser user) => ConnectHubAsync(user, "hubs/lobby");
+
+    private async Task<HubConnection> ConnectHubAsync(TestUser user, string path)
     {
         var server = _factory.Server;
         var connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(server.BaseAddress, "hubs/game"), options =>
+            .WithUrl(new Uri(server.BaseAddress, path), options =>
             {
                 options.Transports = HttpTransportType.WebSockets;
                 options.SkipNegotiation = true;
@@ -128,6 +134,22 @@ public sealed class ApiFixture : IAsyncLifetime
             .Build();
         await connection.StartAsync();
         return connection;
+    }
+
+    /// <summary>
+    /// Ends a running game with a winner, the way a won game ends, and saves it like a request would: the
+    /// realtime pushes go out too. The API has no endpoint for this, and playing a game to the end is slow.
+    /// </summary>
+    public async Task FinishGameAsync(Guid gameId)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var game = await scope.ServiceProvider.GetRequiredService<IGameRepository>().GetAsync(gameId)
+                   ?? throw new InvalidOperationException($"Game {gameId} does not exist.");
+        game.DeclareWinner(game.Players.OrderBy(player => player.TurnOrder).First().Id);
+        // A won game is finished once every player has seen the result.
+        foreach (var player in game.Players)
+            game.AcknowledgeResult(player.Id);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
     }
 
     /// <summary>A separate API instance on the same database, with its own limit on login and registration.</summary>

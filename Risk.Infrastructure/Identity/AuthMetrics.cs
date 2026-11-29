@@ -3,8 +3,8 @@ using System.Diagnostics.Metrics;
 namespace Risk.Infrastructure.Identity;
 
 /// <summary>
-/// Tæller loginforsøg fordelt på resultat, så fejlede forsøg kan ses i Grafana og udløse en alarm (OWASP A09).
-/// Tællerne har kun resultatet som tag, aldrig email eller bruger-id.
+/// Counts login attempts by result, so failed attempts can be seen in Grafana and raise an alert (OWASP A09).
+/// The counters only have the result as a tag, never the email or user id.
 /// </summary>
 public sealed class AuthMetrics
 {

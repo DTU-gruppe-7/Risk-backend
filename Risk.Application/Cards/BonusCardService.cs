@@ -24,7 +24,7 @@ public sealed class BonusCardService(
         var game = await access.RequireParticipantWithDetailsAsync(gameId, ct);
         var me = access.FindCurrentPlayer(game);
         if (playerId is { } requested && requested != me?.Id)
-            throw new ForbiddenException("You can only see your own cards.");
+            throw new ForbiddenException("OnlyOwnCards", "You can only see your own cards.");
         if (me is null)
             return [];
 
@@ -39,7 +39,7 @@ public sealed class BonusCardService(
         var player = access.RequireCurrentPlayer(game);
         if (request.CardIds is null || request.CardIds.Count != CardTradeRules.CardsPerTrade ||
             request.CardIds.Distinct().Count() != CardTradeRules.CardsPerTrade)
-            throw new DomainValidationException("Exactly three different cards must be traded.");
+            throw new DomainValidationException("TradeNeedsThreeCards", "Exactly three different cards must be traded.");
 
         var selected = await CardsFromHandAsync(gameId, player.Id, request.CardIds, ct);
         var result = game.TradeBonusCards(player.Id, selected);
@@ -73,7 +73,7 @@ public sealed class BonusCardService(
             .OfType<BonusCard>()
             .ToList();
         if (selected.Count != cardIds.Count)
-            throw new ForbiddenException("All selected cards must belong to your hand.");
+            throw new ForbiddenException("CardsNotInHand", "All selected cards must belong to your hand.");
         return selected;
     }
 }

@@ -7,8 +7,8 @@ using Risk.Application.Interfaces;
 namespace Risk.Infrastructure.Email;
 
 /// <summary>
-/// Sender med SMTP uden login og kryptering. Kun til lokal udvikling mod Mailpit, der fanger alle mails
-/// og viser dem på http://localhost:8025.
+/// Sends with SMTP without login or encryption. Local development only, against Mailpit, which catches every mail
+/// and shows them at http://localhost:8025.
 /// </summary>
 public sealed class SmtpEmailTransport(IOptions<EmailOptions> options) : IEmailTransport
 {
@@ -27,7 +27,7 @@ public sealed class SmtpEmailTransport(IOptions<EmailOptions> options) : IEmailT
         mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(
             message.HtmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
 
-        // SmtpClient er ikke trådsikker, så der laves en ny pr. mail.
+        // SmtpClient is not thread-safe, so a new one is made per mail.
         using var client = new SmtpClient(settings.Smtp.Host, settings.Smtp.Port);
         await client.SendMailAsync(mail, cancellationToken);
     }
