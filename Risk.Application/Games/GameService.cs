@@ -20,9 +20,22 @@ public sealed class GameService(
     ConquestResolver conquestResolver,
     FogOfWar fogOfWar)
 {
-    public async Task<IReadOnlyList<GameSummaryResponse>> GetAllAsync(GameState? state, CancellationToken ct = default)
+    /// <param name="states">Only games in these states. All games when empty.</param>
+    /// <param name="ct">Cancellation token.</param>
+    public async Task<IReadOnlyList<GameSummaryResponse>> GetAllAsync(
+        IReadOnlyCollection<GameState> states, CancellationToken ct = default)
     {
-        var list = await games.ListAsync(state, ct);
+        var list = await games.ListAsync(states, ct);
+        return list.Select(GameSummaryResponse.From).ToList();
+    }
+
+    /// <summary>The games the current user plays in or hosts. The most recently ended first, then the newest.</summary>
+    /// <param name="states">Only games in these states. All of the user's games when empty.</param>
+    /// <param name="ct">Cancellation token.</param>
+    public async Task<IReadOnlyList<GameSummaryResponse>> GetMineAsync(
+        IReadOnlyCollection<GameState> states, CancellationToken ct = default)
+    {
+        var list = await games.GetGamesByUserIdAsync(currentUser.UserId, states, ct);
         return list.Select(GameSummaryResponse.From).ToList();
     }
 

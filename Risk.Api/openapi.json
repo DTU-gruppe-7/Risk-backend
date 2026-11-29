@@ -1067,14 +1067,17 @@
         "tags": [
           "Games"
         ],
-        "summary": "Lists games, optionally filtered by state.",
+        "summary": "Lists games, newest first, optionally filtered by state.",
         "parameters": [
           {
             "name": "state",
             "in": "query",
-            "description": "Optional filter: Lobby | InProgress | Finished",
+            "description": "Optional filter: Lobby | InProgress | Finished. Repeat it for several states.",
             "schema": {
-              "$ref": "#/components/schemas/GameState"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/GameState"
+              }
             }
           }
         ],
@@ -3071,6 +3074,58 @@
           }
         }
       }
+    },
+    "/api/users/me/games": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lists the games the authenticated user plays in or hosts. The most recently ended first, then the newest.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Optional filter: Lobby | InProgress | Finished. Repeat it for several states.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/GameState"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of games returned.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GameSummaryResponse"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GameSummaryResponse"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GameSummaryResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3777,8 +3832,10 @@
       "GameSummaryResponse": {
         "required": [
           "id",
+          "version",
           "hostId",
           "state",
+          "winnerId",
           "playerCount",
           "maxPlayers",
           "hasFogOfWar",
@@ -3786,6 +3843,7 @@
           "blizzardCount",
           "turnTimeLimit",
           "createdAt",
+          "endedAt",
           "players"
         ],
         "type": "object",
@@ -3794,12 +3852,23 @@
             "type": "string",
             "format": "uuid"
           },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
           "hostId": {
             "type": "string",
             "format": "uuid"
           },
           "state": {
             "$ref": "#/components/schemas/GameState"
+          },
+          "winnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "playerCount": {
             "type": "integer",
@@ -3825,6 +3894,13 @@
           },
           "createdAt": {
             "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "players": {
@@ -3856,6 +3932,7 @@
         "required": [
           "id",
           "userId",
+          "userName",
           "color"
         ],
         "type": "object",
@@ -3867,6 +3944,9 @@
           "userId": {
             "type": "string",
             "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
           },
           "color": {
             "type": "string"

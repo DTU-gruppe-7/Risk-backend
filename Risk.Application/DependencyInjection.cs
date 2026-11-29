@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<MissionCardService>();
         services.AddScoped<TurnTimeoutService>();
         services.AddScoped<GameUpdatePublisher>();
+        services.AddScoped<LobbyUpdatePublisher>();
         services.AddScoped<AttackRollFeed>();
         services.AddScoped<TerritorySelectionService>();
 

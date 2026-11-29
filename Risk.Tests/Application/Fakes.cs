@@ -45,11 +45,13 @@ internal sealed class FakeGameRepository : IGameRepository
         Task.FromResult(Games.FirstOrDefault(g => g.Id == id));
     public Task<Game?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default) => GetAsync(id, cancellationToken);
 
-    public Task<IReadOnlyList<Game>> ListAsync(GameState? state, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<Game>>(Games.Where(g => state is null || g.State == state).ToList());
+    public Task<IReadOnlyList<Game>> ListAsync(IReadOnlyCollection<GameState> states, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Game>>(Games.Where(g => states.Count == 0 || states.Contains(g.State)).ToList());
 
-    public Task<IReadOnlyList<Game>> GetGamesByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<Game>>(Games.Where(g => g.HasParticipant(userId)).ToList());
+    public Task<IReadOnlyList<Game>> GetGamesByUserIdAsync(
+        Guid userId, IReadOnlyCollection<GameState> states, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Game>>(
+            Games.Where(g => g.HasParticipant(userId) && (states.Count == 0 || states.Contains(g.State))).ToList());
 
     public Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Game>>(Games.Where(g => g.State == GameState.InProgress).ToList());

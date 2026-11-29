@@ -11,14 +11,14 @@ namespace Risk.Api.Controllers;
 [Authorize]
 public sealed class GamesController(GameService games) : ControllerBase
 {
-    /// <summary>Lists games, optionally filtered by state.</summary>
-    /// <param name="state">Optional filter: Lobby | InProgress | Finished</param>
+    /// <summary>Lists games, newest first, optionally filtered by state.</summary>
+    /// <param name="state">Optional filter: Lobby | InProgress | Finished. Repeat it for several states.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <response code="200">List of games returned.</response>
     [HttpGet]
     [ProducesResponseType<IEnumerable<GameSummaryResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<GameSummaryResponse>>> GetAll([FromQuery] GameState? state, CancellationToken ct)
-        => Ok(await games.GetAllAsync(state, ct));
+    public async Task<ActionResult<IEnumerable<GameSummaryResponse>>> GetAll([FromQuery] GameState[]? state, CancellationToken ct)
+        => Ok(await games.GetAllAsync(state ?? [], ct));
 
     /// <summary>Creates a new game with default settings. The caller becomes host.</summary>
     /// <response code="201">Game created.</response>
