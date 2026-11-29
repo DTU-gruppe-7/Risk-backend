@@ -32,10 +32,8 @@ public sealed class MissionCardService(
     public async Task<MissionCardResponse> CompleteAsync(Guid gameId, Guid id, CancellationToken ct = default)
     {
         var game = await access.RequireParticipantWithDetailsAsync(gameId, ct);
-        if (game.State != GameState.InProgress)
-            throw new BusinessRuleException("A mission can only be completed while the game is in progress.");
-        if (game.Settings?.HasMissions != true)
-            throw new BusinessRuleException("Mission victory is not enabled for this game.");
+        // Checked before the card is looked up, so a game without missions answers with the rule, not 404.
+        game.EnsureMissionVictoryEnabled();
 
         var player = access.RequireCurrentPlayer(game);
         var map = await mapRepository.GetGraphAsync(ct);
@@ -45,8 +43,7 @@ public sealed class MissionCardService(
         if (card.PlayerId != player.Id)
             throw new ForbiddenException("You can only complete your own mission.");
 
-        card.Complete(game, map);
-        game.FinishWithWinner(player.Id);
+        game.WinByMission(card, map);
         await unitOfWork.SaveChangesAsync(ct);
         return MissionCardResponse.From(card);
     }

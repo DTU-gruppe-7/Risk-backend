@@ -16,6 +16,7 @@ public class GameAndPlayerServiceTests
     private readonly FakeBonusCardRepository _bonusCards = new();
     private readonly FakeCurrentUser _currentUser;
     private readonly GameService _gameService;
+    private readonly TurnService _turnService;
     private readonly PlayerService _playerService;
 
     public GameAndPlayerServiceTests()
@@ -23,6 +24,8 @@ public class GameAndPlayerServiceTests
         _currentUser = new FakeCurrentUser(_host);
         var access = new GameAccess(_games, _currentUser);
         var fogOfWar = new FogOfWar(_currentUser, new FakeMapRepository());
+        var forcedCardTrade = new ForcedCardTradeGuard(_bonusCards);
+        var responses = new GameResponses(fogOfWar, forcedCardTrade);
         _gameService = new GameService(
             _games,
             new FakeMapRepository(),
@@ -30,11 +33,16 @@ public class GameAndPlayerServiceTests
             _unitOfWork,
             _currentUser,
             access,
-            new ForcedCardTradeGuard(_bonusCards),
+            fogOfWar,
+            responses);
+        _turnService = new TurnService(
+            access,
+            new FakeMapRepository(),
+            _unitOfWork,
+            forcedCardTrade,
             new ConquestResolver(_bonusCards, new FakeMissionCardRepository(), new FakeMapRepository()),
-            fogOfWar);
+            responses);
         _playerService = new PlayerService(
-            new FakePlayerRepository(_games),
             new FakeBonusCardRepository(),
             new FakeMissionCardRepository(),
             _unitOfWork,
@@ -133,10 +141,10 @@ public class GameAndPlayerServiceTests
         var (game, player) = await StartGameInAttackPhaseAsync();
         game.RecordConquest(player.Id);
 
-        await _gameService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Fortify));
+        await _turnService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Fortify));
         Assert.Empty(await _bonusCards.GetByPlayerIdAsync(game.Id, player.Id));
 
-        await _gameService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Deployment));
+        await _turnService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Deployment));
 
         Assert.Single(await _bonusCards.GetByPlayerIdAsync(game.Id, player.Id));
         Assert.NotEqual(player.Id, game.CurrentPlayerId);
@@ -147,14 +155,14 @@ public class GameAndPlayerServiceTests
     {
         var (game, player) = await StartGameInAttackPhaseAsync();
         game.RecordConquest(player.Id);
-        await _gameService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Fortify));
+        await _turnService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Fortify));
         var from = game.Territories.First(t =>
             t.OwnerId == player.Id && t.TroopCount > 1 &&
             ClassicMap.Graph.NeighborsOf(t.Identifier).Any(n => game.Territories.Single(o => o.Identifier == n).OwnerId == player.Id));
         var to = game.Territories.First(t =>
             t.OwnerId == player.Id && ClassicMap.Graph.NeighborsOf(from.Identifier).Contains(t.Identifier));
 
-        await _gameService.FortifyAsync(game.Id, new FortifyRequest(from.Id, to.Id, 1));
+        await _turnService.FortifyAsync(game.Id, new FortifyRequest(from.Id, to.Id, 1));
 
         Assert.Single(await _bonusCards.GetByPlayerIdAsync(game.Id, player.Id));
         Assert.NotEqual(player.Id, game.CurrentPlayerId);
@@ -165,8 +173,8 @@ public class GameAndPlayerServiceTests
     {
         var (game, player) = await StartGameInAttackPhaseAsync();
 
-        await _gameService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Fortify));
-        await _gameService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Deployment));
+        await _turnService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Fortify));
+        await _turnService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Deployment));
 
         Assert.Empty(await _bonusCards.GetByPlayerIdAsync(game.Id, player.Id));
     }
@@ -235,7 +243,7 @@ public class GameAndPlayerServiceTests
         _currentUser.UserId = Guid.NewGuid();
 
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            _gameService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Attack)));
+            _turnService.CompletePhaseAsync(game.Id, new SetPhaseRequest(GamePhase.Attack)));
     }
 
     [Fact]

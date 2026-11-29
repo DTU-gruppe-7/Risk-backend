@@ -11,9 +11,6 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
     private IQueryable<Game> WithSettingsAndPlayers =>
         _dbSet.Include(g => g.Settings).Include(g => g.Players).ThenInclude(p => p.User);
 
-    public override Task<Game?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        GetAsync(id, cancellationToken);
-
     public Task<Game?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
         WithSettingsAndPlayers.FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
 

@@ -1,4 +1,6 @@
-﻿namespace Risk.Application.Gameplay;
+﻿using Risk.Domain.Services;
+
+namespace Risk.Application.Gameplay;
 
 public record BlitzAttackDto(
     Guid GameId,
@@ -16,7 +18,12 @@ public record BlitzRoundDto(
     int AttackerLosses,
     int DefenderLosses,
     IReadOnlyList<DiceComparisonDto> Comparisons
-);
+)
+{
+    internal static BlitzRoundDto From(BattleResult battle) =>
+        new(battle.SortedAttackerDice, battle.SortedDefenderDice,
+            battle.AttackerLosses, battle.DefenderLosses, DiceComparisonDto.From(battle));
+}
 
 public record BlitzResultDto(
     int TotalAttackerLosses,

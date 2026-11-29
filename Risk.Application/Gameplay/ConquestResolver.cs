@@ -106,7 +106,6 @@ public sealed class ConquestResolver(
         if (!mission.CanBeCompleted(game, map))
             return;
 
-        mission.Complete(game, map);
-        game.FinishWithWinner(playerId);
+        game.WinByMission(mission, map);
     }
 }

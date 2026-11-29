@@ -92,6 +92,9 @@ public sealed class Game
     /// <summary>The player the given user plays as, or null when the user is not a player (e.g. a host who only watches).</summary>
     public Player? FindPlayerByUser(Guid userId) => _players.FirstOrDefault(p => p.UserId == userId);
 
+    /// <summary>This game's state for the territory with the given state id, or null when it is not part of the game.</summary>
+    public Territory? FindTerritory(Guid territoryId) => _territories.FirstOrDefault(t => t.Id == territoryId);
+
     /// <summary>Rejects an action from a player whose turn it is not.</summary>
     public void EnsureCurrentTurn(Guid playerId)
     {
@@ -240,6 +243,28 @@ public sealed class Game
         CurrentPlayerId = null;
         EndedAt = DateTimeOffset.UtcNow;
         BumpVersion();
+    }
+
+    /// <summary>Rejects a mission victory when the game is not running or plays without missions.</summary>
+    public void EnsureMissionVictoryEnabled()
+    {
+        EnsureState(GameState.InProgress, "A mission can only be completed while the game is in progress.");
+        if (Settings?.HasMissions != true)
+            throw new BusinessRuleException("Mission victory is not enabled for this game.");
+    }
+
+    /// <summary>
+    /// Completes the mission and ends the game with its player as the winner. The only way a game is
+    /// won by a mission, whether the player claims it or a conquest completes it.
+    /// </summary>
+    public void WinByMission(MissionCard mission, MapGraph map)
+    {
+        EnsureMissionVictoryEnabled();
+        if (mission.GameId != Id)
+            throw new BusinessRuleException("The mission is not part of this game.");
+
+        mission.Complete(this, map);
+        FinishWithWinner(mission.PlayerId!.Value);
     }
 
     public bool ControlsAllTerritories(Guid playerId) =>

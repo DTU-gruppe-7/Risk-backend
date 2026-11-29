@@ -11,7 +11,6 @@ namespace Risk.Application.Players;
 /// aggregate, so every change goes through the game and its rules.
 /// </summary>
 public sealed class PlayerService(
-    IPlayerRepository players,
     IBonusCardRepository bonusCards,
     IMissionCardRepository missionCards,
     IUnitOfWork unitOfWork,
@@ -20,16 +19,17 @@ public sealed class PlayerService(
 {
     public async Task<IReadOnlyList<PlayerDetailResponse>> GetAllAsync(Guid gameId, CancellationToken ct = default)
     {
-        await access.RequireParticipantAsync(gameId, ct);
-        var list = await players.GetPlayersByGameIdAsync(gameId, ct);
-        return list.Select(PlayerDetailResponse.From).ToList();
+        var game = await access.RequireParticipantAsync(gameId, ct);
+        return game.Players
+            .OrderBy(player => player.TurnOrder)
+            .Select(PlayerDetailResponse.From)
+            .ToList();
     }
 
     public async Task<PlayerDetailResponse> GetByIdAsync(Guid gameId, Guid id, CancellationToken ct = default)
     {
-        await access.RequireParticipantAsync(gameId, ct);
-        var player = await players.GetAsync(gameId, id, ct) ?? throw new NotFoundException("Player", id);
-        return PlayerDetailResponse.From(player);
+        var game = await access.RequireParticipantAsync(gameId, ct);
+        return PlayerDetailResponse.From(RequirePlayer(game, id));
     }
 
     /// <summary>Joins the game as the current user.</summary>

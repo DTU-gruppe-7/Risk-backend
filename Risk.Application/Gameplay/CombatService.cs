@@ -1,6 +1,4 @@
 ﻿using Risk.Application.Common;
-using Risk.Application.Exceptions;
-using Risk.Application.Games;
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
 using Risk.Application.Interfaces.Services;
@@ -11,14 +9,15 @@ using Risk.Domain.Services;
 
 namespace Risk.Application.Gameplay;
 
-public sealed class GameplayService(
+/// <summary>Attacks: a single roll, a blitz, and moving troops into a conquered territory.</summary>
+public sealed class CombatService(
     GameAccess access,
     IMapRepository mapRepository,
     ConquestResolver conquestResolver,
     FogOfWar fogOfWar,
     IUnitOfWork unitOfWork,
     IDiceRoller diceRoller,
-    AttackRollFeed attackRolls) : IGameplayService
+    AttackRollFeed attackRolls)
 {
     public async Task<AttackResultDto> AttackAsync(
         AttackDto dto, CancellationToken cancellationToken = default)
@@ -51,30 +50,14 @@ public sealed class GameplayService(
         var attackerDice = diceRoller.Roll(dto.AttackingTroopsCount);
         var defenderDice = diceRoller.Roll(BattleRules.DefenderDiceFor(context.To.TroopCount));
         var battle = BattleRules.Fight(attackerDice, defenderDice);
-        var round = new BlitzRoundDto(
-            AttackerDice: battle.SortedAttackerDice,
-            DefenderDice: battle.SortedDefenderDice,
-            AttackerLosses: battle.AttackerLosses,
-            DefenderLosses: battle.DefenderLosses,
-            Comparisons: DiceComparisonDto.From(battle));
+        var round = BlitzRoundDto.From(battle);
 
         context.Game.ApplyBattleLosses(context.From, context.To, battle);
 
         var conquered = context.To.TroopCount == 0;
-        var troopsMoved = 0;
-        if (conquered && dto.MovingTroopsCount is null)
-        {
-            // Same flow as blitz: the attacker finishes via /conquest.
-            context.Game.BeginPendingConquest(context.PlayerId, context.From, context.To);
-        }
-        else if (conquered)
-        {
-            troopsMoved = dto.MovingTroopsCount!.Value;
-            context.Game.BeginPendingConquest(context.PlayerId, context.From, context.To);
-            await FinishConquestAsync(
-                context.Game, context.PlayerId, context.From, context.To, troopsMoved,
-                cancellationToken);
-        }
+        var troopsMoved = conquered
+            ? await ConquerAsync(context, dto.MovingTroopsCount, cancellationToken)
+            : 0;
 
         // Announced to the other participants once the change is saved (see GameUpdatePublisher).
         attackRolls.Add(new AttackRolledMessage(
@@ -115,33 +98,13 @@ public sealed class GameplayService(
             context.Game.ApplyBattleLosses(context.From, context.To, battle);
             totalAttackerLosses += battle.AttackerLosses;
             totalDefenderLosses += battle.DefenderLosses;
-            rounds.Add(new BlitzRoundDto(
-                AttackerDice: battle.SortedAttackerDice,
-                DefenderDice: battle.SortedDefenderDice,
-                AttackerLosses: battle.AttackerLosses,
-                DefenderLosses: battle.DefenderLosses,
-                Comparisons: DiceComparisonDto.From(battle)));
+            rounds.Add(BlitzRoundDto.From(battle));
         }
 
         var conquered = context.To.TroopCount == 0;
-        var troopsMoved = 0;
-        if (conquered)
-        {
-            if (dto.MovingTroopsCount is null)
-            {
-                context.Game.BeginPendingConquest(
-                    context.PlayerId, context.From, context.To);
-            }
-            else
-            {
-                troopsMoved = dto.MovingTroopsCount.Value;
-                context.Game.BeginPendingConquest(
-                    context.PlayerId, context.From, context.To);
-                await FinishConquestAsync(
-                    context.Game, context.PlayerId, context.From, context.To, troopsMoved,
-                    cancellationToken);
-            }
-        }
+        var troopsMoved = conquered
+            ? await ConquerAsync(context, dto.MovingTroopsCount, cancellationToken)
+            : 0;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -161,8 +124,8 @@ public sealed class GameplayService(
         var game = await access.RequireParticipantWithDetailsAsync(
             dto.GameId, cancellationToken);
         var playerId = access.RequireCurrentPlayer(game).Id;
-        var from = FindTerritory(game, dto.FromTerritoryId, "Origin territory");
-        var to = FindTerritory(game, dto.ToTerritoryId, "Target territory");
+        var from = game.RequireTerritory(dto.FromTerritoryId, "Origin territory");
+        var to = game.RequireTerritory(dto.ToTerritoryId, "Target territory");
         var graph = await mapRepository.GetGraphAsync(cancellationToken);
         fogOfWar.EnsureTargetVisible(game, graph, playerId, to);
 
@@ -190,8 +153,8 @@ public sealed class GameplayService(
         game.EnsureNoPendingConquest();
         game.EnsureCurrentTurn(player.Id);
 
-        var from = FindTerritory(game, fromTerritoryId, "Attacking territory");
-        var to = FindTerritory(game, toTerritoryId, "Defending territory");
+        var from = game.RequireTerritory(fromTerritoryId, "Attacking territory");
+        var to = game.RequireTerritory(toTerritoryId, "Defending territory");
         if (from.OwnerId != player.Id)
             throw new BusinessRuleException(
                 "Attacking player does not own the originating territory.");
@@ -207,10 +170,19 @@ public sealed class GameplayService(
         return new AttackContext(game, from, to, player.Id);
     }
 
-    private static Territory FindTerritory(
-        Game game, Guid territoryId, string name) =>
-        game.Territories.FirstOrDefault(territory => territory.Id == territoryId)
-        ?? throw new NotFoundException(name, territoryId);
+    /// <summary>
+    /// Starts the conquest of the emptied territory. Without a troop count it stays pending and the
+    /// attacker finishes it via /conquest; with one it is completed at once. Returns the troops moved in.
+    /// </summary>
+    private async Task<int> ConquerAsync(AttackContext context, int? movingTroops, CancellationToken cancellationToken)
+    {
+        context.Game.BeginPendingConquest(context.PlayerId, context.From, context.To);
+        if (movingTroops is not { } troops)
+            return 0;
+
+        await FinishConquestAsync(context.Game, context.PlayerId, context.From, context.To, troops, cancellationToken);
+        return troops;
+    }
 
     /// <summary>Moves the troops in and lets the resolver apply everything that follows from the conquest.</summary>
     private async Task FinishConquestAsync(

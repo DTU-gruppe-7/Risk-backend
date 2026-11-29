@@ -7,7 +7,7 @@ namespace Risk.Api.Controllers;
 [ApiController]
 [Route("api/games/{gameId:guid}/gameplay")]
 [Authorize]
-public sealed class GameplayController(IGameplayService gameplay) : ControllerBase
+public sealed class GameplayController(CombatService gameplay) : ControllerBase
 {
     [HttpPost("attack")]
     [ProducesResponseType<AttackResultDto>(StatusCodes.Status200OK)]

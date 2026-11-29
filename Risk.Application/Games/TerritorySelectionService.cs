@@ -38,7 +38,7 @@ public sealed class TerritorySelectionService(
     private static Territory? FindTerritory(Game game, Guid? territoryId, string field) =>
         territoryId is not { } id
             ? null
-            : game.Territories.FirstOrDefault(territory => territory.Id == id)
+            : game.FindTerritory(id)
               ?? throw new ValidationFailedException(field, "The territory is not part of this game.");
 
     /// <summary>The territory's id, or null when the receiver cannot see it. No fog of war: everything is visible.</summary>

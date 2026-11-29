@@ -2,8 +2,10 @@
 
 namespace Risk.Application.Interfaces.Repository;
 
-public interface IGameRepository : IRepository<Game>
+public interface IGameRepository
 {
+    void Add(Game game);
+
     /// <summary>The game with settings and players: everything the aggregate's rules need.</summary>
     Task<Game?> GetAsync(Guid id, CancellationToken cancellationToken = default);
 

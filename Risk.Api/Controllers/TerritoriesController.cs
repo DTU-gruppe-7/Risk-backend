@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Risk.Application.Gameplay;
 using Risk.Application.Territories;
 
 namespace Risk.Api.Controllers;
@@ -8,7 +9,7 @@ namespace Risk.Api.Controllers;
 [ApiController]
 [Route("api/games/{gameId:guid}/territories")]
 [Authorize]
-public sealed class TerritoriesController(TerritoryService territories) : ControllerBase
+public sealed class TerritoriesController(TerritoryService territories, TurnService turns) : ControllerBase
 {
     /// <summary>
     /// Lists every territory's state in a game (blizzards included), optionally filtered by owner.
@@ -43,5 +44,5 @@ public sealed class TerritoriesController(TerritoryService territories) : Contro
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TerritoryResponse>> Deploy(Guid gameId, Guid id,
         [FromBody] DeployTroopsRequest request, CancellationToken ct)
-        => Ok(await territories.DeployTroopsAsync(gameId, id, request, ct));
+        => Ok(await turns.DeployTroopsAsync(gameId, id, request, ct));
 }

@@ -11,7 +11,7 @@ using Risk.Tests.Domain;
 
 namespace Risk.Tests.Application;
 
-public class GameplayServiceTests
+public class CombatServiceTests
 {
     /// <summary>Attacker rolls only <c>attackerValue</c>, defender only <c>defenderValue</c> (calls alternate).</summary>
     private sealed class AlternatingDice(int attackerValue, int defenderValue) : IDiceRoller
@@ -31,7 +31,7 @@ public class GameplayServiceTests
 
     private sealed class Fixture
     {
-        public required GameplayService Service { get; init; }
+        public required CombatService Service { get; init; }
         public required ConquestResolver Resolver { get; init; }
         public required Game Game { get; init; }
         public required Player Red { get; init; }
@@ -84,7 +84,7 @@ public class GameplayServiceTests
         var resolver = new ConquestResolver(
             bonusCards, new FakeMissionCardRepository(), new FakeMapRepository());
         var attackRolls = new AttackRollFeed();
-        var service = new GameplayService(
+        var service = new CombatService(
             access, new FakeMapRepository(), resolver, fogOfWar, unitOfWork, dice, attackRolls);
 
         return new Fixture

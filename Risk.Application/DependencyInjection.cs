@@ -1,7 +1,6 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Risk.Application.Interfaces.Services;
 using Risk.Application.Gameplay;
 using Risk.Application.Auth;
 using Risk.Application.Cards;
@@ -21,7 +20,9 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<GameAccess>();
 
-        services.AddScoped<IGameplayService, GameplayService>();
+        services.AddScoped<CombatService>();
+        services.AddScoped<TurnService>();
+        services.AddScoped<GameResponses>();
         services.AddScoped<ForcedCardTradeGuard>();
         services.AddScoped<ConquestResolver>();
         services.AddScoped<GameDeckSetup>();

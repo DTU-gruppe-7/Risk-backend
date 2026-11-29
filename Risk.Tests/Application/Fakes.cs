@@ -41,7 +41,6 @@ internal sealed class FakeGameRepository : IGameRepository
 {
     public List<Game> Games { get; } = [];
 
-    public Task<Game?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => GetAsync(id, cancellationToken);
     public Task<Game?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Games.FirstOrDefault(g => g.Id == id));
     public Task<Game?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default) => GetAsync(id, cancellationToken);
@@ -72,23 +71,9 @@ internal sealed class FakeMapRepository : IMapRepository
         Task.FromResult(ClassicMap.Graph);
 }
 
-internal sealed class FakePlayerRepository(FakeGameRepository games) : IPlayerRepository
-{
-    private IEnumerable<Player> All => games.Games.SelectMany(g => g.Players);
-
-    public Task<Player?> GetAsync(Guid gameId, Guid playerId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(All.FirstOrDefault(p => p.GameId == gameId && p.Id == playerId));
-
-    public Task<IReadOnlyList<Player>> GetPlayersByGameIdAsync(Guid gameId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<Player>>(All.Where(p => p.GameId == gameId).OrderBy(p => p.TurnOrder).ToList());
-}
-
 internal sealed class FakeBonusCardRepository : IBonusCardRepository
 {
     private readonly List<BonusCard> _cards = [];
-
-    public Task<BonusCard?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_cards.FirstOrDefault(card => card.Id == id));
 
     public Task<BonusCard?> GetNextUnassignedAsync(Guid gameId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_cards.FirstOrDefault(card => card.GameId == gameId && card.PlayerId is null && !card.Used));
@@ -109,9 +94,6 @@ internal sealed class FakeBonusCardRepository : IBonusCardRepository
 internal sealed class FakeMissionCardRepository : IMissionCardRepository
 {
     private readonly List<MissionCard> _cards = [];
-
-    public Task<MissionCard?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_cards.FirstOrDefault(card => card.Id == id));
 
     public Task<MissionCard?> GetAsync(Guid gameId, Guid cardId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_cards.FirstOrDefault(card => card.GameId == gameId && card.Id == cardId));

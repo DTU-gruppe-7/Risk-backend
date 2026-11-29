@@ -95,8 +95,6 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IGameRepository, GameRepository>();
-        services.AddScoped<IPlayerRepository, PlayerRepository>();
-        services.AddScoped<ITerritoryRepository, TerritoryRepository>();
         services.AddScoped<IMapRepository, MapRepository>();
         services.AddScoped<IBonusCardRepository, BonusCardRepository>();
         services.AddScoped<IMissionCardRepository, MissionCardRepository>();
