@@ -5,9 +5,10 @@ namespace Risk.Application.Games;
 
 /// <summary>Lightweight game summary for list views.</summary>
 /// <param name="Id">Game ID.</param>
+/// <param name="Version">Increases on every change to the game. The lobby ignores pushed summaries older than what it has.</param>
 /// <param name="HostId">Domain user ID of the host.</param>
 /// <param name="State">Current game state.</param>
-/// <param name="WinnerId">Winning player ID, or null until a player wins.</param>
+/// <param name="WinnerId">Winning player ID, or null until a player wins (also when the host ended the game).</param>
 /// <param name="PlayerCount">Number of players currently in the game.</param>
 /// <param name="MaxPlayers">Maximum players allowed (from settings).</param>
 /// <param name="HasFogOfWar">Whether fog-of-war is enabled. False if the game has no settings.</param>
@@ -15,15 +16,17 @@ namespace Risk.Application.Games;
 /// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off, also if the game has no settings.</param>
 /// <param name="TurnTimeLimit">Per-turn time limit in seconds. 0 = unlimited, also if the game has no settings.</param>
 /// <param name="CreatedAt">When the game was created.</param>
+/// <param name="EndedAt">When the game ended, or null until it is finished.</param>
 /// <param name="Players">Players in the game, ordered by turn order. Lets the lobby show who has joined and which colors are taken.</param>
 public sealed record GameSummaryResponse(
-    Guid Id, Guid HostId, GameState State,
-    int PlayerCount, int MaxPlayers, bool HasFogOfWar, GameVictoryMode VictoryMode, int BlizzardCount, int TurnTimeLimit, DateTimeOffset CreatedAt,
+    Guid Id, long Version, Guid HostId, GameState State, Guid? WinnerId,
+    int PlayerCount, int MaxPlayers, bool HasFogOfWar, GameVictoryMode VictoryMode, int BlizzardCount, int TurnTimeLimit,
+    DateTimeOffset CreatedAt, DateTimeOffset? EndedAt,
     IReadOnlyList<LobbyPlayerResponse> Players)
 {
     internal static GameSummaryResponse From(Game g) =>
-        new(g.Id, g.HostId, g.State, g.Players.Count, g.MaxPlayers, g.Settings?.HasFogOfWar ?? false, g.Settings?.VictoryMode ?? GameVictoryMode.CompleteConquest, g.Settings?.BlizzardCount ?? 0, g.Settings?.TurnTimeLimit ?? 0,
-        g.CreatedAt,
+        new(g.Id, g.Version, g.HostId, g.State, g.WinnerId, g.Players.Count, g.MaxPlayers, g.Settings?.HasFogOfWar ?? false, g.Settings?.VictoryMode ?? GameVictoryMode.CompleteConquest, g.Settings?.BlizzardCount ?? 0, g.Settings?.TurnTimeLimit ?? 0,
+        g.CreatedAt, g.EndedAt,
             g.Players
                 .OrderBy(p => p.TurnOrder)
                 .Select(LobbyPlayerResponse.From)
@@ -146,11 +149,14 @@ public sealed record PlayerSummaryResponse(
     bool MustTradeCards)
 {
     internal static PlayerSummaryResponse From(Player p, bool mustTradeCards) =>
-        new(p.Id, p.UserId, UserNameOf(p), p.Color, p.TurnOrder, p.ReinforcementTroops, p.IsEliminated, mustTradeCards);
+        new(p.Id, p.UserId, PlayerNames.Of(p), p.Color, p.TurnOrder, p.ReinforcementTroops, p.IsEliminated, mustTradeCards);
+}
 
+internal static class PlayerNames
+{
     // Every repository query that builds game responses includes the user. The fallback only
     // matters for in-memory games in tests, which have no users.
-    private static string UserNameOf(Player p) => p.User?.Username ?? string.Empty;
+    public static string Of(Player p) => p.User?.Username ?? string.Empty;
 }
 
 /// <summary>Payload to create a new game. All fields are optional; defaults apply.</summary>
@@ -188,9 +194,10 @@ public sealed record FortifyRequest(Guid FromTerritoryId, Guid ToTerritoryId, in
 /// <summary>Minimal player info embedded in the game list.</summary>
 /// <param name="Id">Player ID.</param>
 /// <param name="UserId">Domain user ID of the player.</param>
+/// <param name="UserName">The player's user name, so lists can show who plays (and who won).</param>
 /// <param name="Color">The player's color.</param>
-public sealed record LobbyPlayerResponse(Guid Id, Guid UserId, string Color)
+public sealed record LobbyPlayerResponse(Guid Id, Guid UserId, string UserName, string Color)
 {
     internal static LobbyPlayerResponse From(Player p) =>
-        new(p.Id, p.UserId, p.Color);
+        new(p.Id, p.UserId, PlayerNames.Of(p), p.Color);
 }

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.SignalR;
 using Risk.Api.Realtime.Games;
+using Risk.Api.Realtime.Lobby;
 using Risk.Application.Interfaces.Services;
 
 namespace Risk.Api.Realtime;
@@ -24,6 +25,7 @@ public static class RealtimeEndpoints
                 options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         services.AddSingleton<IGameRealtime, SignalRGameRealtime>();
+        services.AddSingleton<ILobbyRealtime, SignalRLobbyRealtime>();
         return services;
     }
 
@@ -32,6 +34,7 @@ public static class RealtimeEndpoints
         // Access tokens live 15 minutes. Closing the connection when it expires makes the client
         // reconnect with a fresh token, instead of staying connected on an expired one.
         endpoints.MapHub<GameHub>($"{HubsPath}/game", options => options.CloseOnAuthenticationExpiration = true);
+        endpoints.MapHub<LobbyHub>($"{HubsPath}/lobby", options => options.CloseOnAuthenticationExpiration = true);
         return endpoints;
     }
 

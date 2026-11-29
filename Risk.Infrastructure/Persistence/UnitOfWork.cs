@@ -12,14 +12,17 @@ namespace Risk.Infrastructure.Persistence;
 /// Commits changes and then tells the clients watching a game about it. Changed games are read from
 /// the change tracker, so every use case (and the turn timeout worker) pushes updates without
 /// having to remember to. Bonus cards that got a new owner are read the same way, so the player who
-/// got them is told (<see cref="CardHandover"/>).
+/// got them is told (<see cref="CardHandover"/>). Changes the lobby shows (players, settings, state)
+/// are also sent to the lobby (<see cref="LobbyUpdatePublisher"/>).
 /// </summary>
 public sealed class UnitOfWork(
     AppDbContext context,
     GameUpdatePublisher publisher,
+    LobbyUpdatePublisher lobbyPublisher,
     ILogger<UnitOfWork> logger) : IUnitOfWork
 {
     private readonly HashSet<Guid> _changedGameIds = [];
+    private readonly HashSet<Guid> _lobbyChangedGameIds = [];
     private readonly List<CardHandover> _cardHandovers = [];
     private bool _inTransaction;
 
@@ -28,6 +31,7 @@ public sealed class UnitOfWork(
         // Must be read before saving: afterwards every entry is Unchanged.
         var changed = ChangedGameIds();
         var handovers = CardHandovers();
+        var lobbyChanged = LobbyChangedGameIds();
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -40,6 +44,7 @@ public sealed class UnitOfWork(
 
         _changedGameIds.UnionWith(changed);
         _cardHandovers.AddRange(handovers);
+        _lobbyChangedGameIds.UnionWith(lobbyChanged);
         // Inside a transaction nothing is final until it commits.
         if (!_inTransaction)
             await PublishAsync(cancellationToken);
@@ -68,6 +73,26 @@ public sealed class UnitOfWork(
             .Where(id => id != Guid.Empty)
             .ToList();
 
+    /// <summary>
+    /// Games whose lobby summary changes: created or deleted, a player joined or left, new settings,
+    /// or a new state or host. Moves in a running game change none of these, so they never reach the lobby.
+    /// </summary>
+    private List<Guid> LobbyChangedGameIds() =>
+        context.ChangeTracker.Entries()
+            .Select(entry => (entry.State, entry.Entity) switch
+            {
+                (EntityState.Added or EntityState.Deleted, Game game) => game.Id,
+                (EntityState.Modified, Game game)
+                    when entry.Property(nameof(Game.State)).IsModified || entry.Property(nameof(Game.HostId)).IsModified
+                    => game.Id,
+                (EntityState.Added or EntityState.Deleted, Player player) => player.GameId,
+                (EntityState.Added or EntityState.Modified, GameSetting settings) => settings.GameId,
+                _ => Guid.Empty,
+            })
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
     /// <summary>Bonus cards about to get a new owner, with who held them before (null: the draw pile).</summary>
     private List<CardHandover> CardHandovers() =>
         context.ChangeTracker.Entries<BonusCard>()
@@ -77,6 +102,12 @@ public sealed class UnitOfWork(
             .ToList();
 
     private async Task PublishAsync(CancellationToken cancellationToken)
+    {
+        await PublishGamesAsync(cancellationToken);
+        await PublishLobbyAsync(cancellationToken);
+    }
+
+    private async Task PublishGamesAsync(CancellationToken cancellationToken)
     {
         if (_changedGameIds.Count == 0)
             return;
@@ -97,6 +128,24 @@ public sealed class UnitOfWork(
         }
     }
 
+    private async Task PublishLobbyAsync(CancellationToken cancellationToken)
+    {
+        if (_lobbyChangedGameIds.Count == 0)
+            return;
+
+        var gameIds = _lobbyChangedGameIds.ToList();
+        _lobbyChangedGameIds.Clear();
+        try
+        {
+            await lobbyPublisher.PublishAsync(gameIds, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Same as for games: the lobby still gets the list on its next fetch.
+            logger.LogError(exception, "Failed to push lobby updates for games {GameIds}.", gameIds);
+        }
+    }
+
     private sealed class Transaction(UnitOfWork owner, IDbContextTransaction inner) : IUnitOfWorkTransaction
     {
         public async Task CommitAsync(CancellationToken cancellationToken = default)
@@ -114,6 +163,7 @@ public sealed class UnitOfWork(
                 owner._inTransaction = false;
                 owner._changedGameIds.Clear();
                 owner._cardHandovers.Clear();
+                owner._lobbyChangedGameIds.Clear();
             }
             await inner.DisposeAsync();
         }

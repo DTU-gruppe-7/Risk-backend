@@ -111,11 +111,16 @@ public sealed class ApiFixture : IAsyncLifetime
     /// A game hub connection over WebSockets, with the token in the query string exactly like the browser
     /// sends it, so the API's query-token handling is tested too.
     /// </summary>
-    public async Task<HubConnection> ConnectGameHubAsync(TestUser user)
+    public Task<HubConnection> ConnectGameHubAsync(TestUser user) => ConnectHubAsync(user, "hubs/game");
+
+    /// <summary>A lobby hub connection, connected like <see cref="ConnectGameHubAsync"/>.</summary>
+    public Task<HubConnection> ConnectLobbyHubAsync(TestUser user) => ConnectHubAsync(user, "hubs/lobby");
+
+    private async Task<HubConnection> ConnectHubAsync(TestUser user, string path)
     {
         var server = _factory.Server;
         var connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(server.BaseAddress, "hubs/game"), options =>
+            .WithUrl(new Uri(server.BaseAddress, path), options =>
             {
                 options.Transports = HttpTransportType.WebSockets;
                 options.SkipNegotiation = true;
