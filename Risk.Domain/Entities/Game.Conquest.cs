@@ -10,7 +10,7 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "A territory can only be conquered while the game is in progress.");
         if (CurrentPhase != GamePhase.Attack || CurrentPlayerId != playerId)
-            throw new BusinessRuleException("A territory can only be conquered during the active player's Attack phase.");
+            throw new BusinessRuleException("NotInAttackPhase", "A territory can only be conquered during the active player's Attack phase.");
         if (HasConqueredTerritoryThisTurn)
             return;
 
@@ -44,7 +44,7 @@ public sealed partial class Game
     public void EnsureNoPendingConquest()
     {
         if (HasPendingConquest)
-            throw new BusinessRuleException("A pending conquest must be completed first.");
+            throw new BusinessRuleException("PendingConquest", "A pending conquest must be completed first.");
     }
 
     /// <summary>
@@ -60,7 +60,7 @@ public sealed partial class Game
         var from = _territories.FirstOrDefault(t => t.Id == PendingConquestFromTerritoryId);
         var to = _territories.FirstOrDefault(t => t.Id == PendingConquestToTerritoryId);
         if (CurrentPlayerId is not { } attackerId || from is null || to?.OwnerId is not { } defeatedPlayerId)
-            throw new BusinessRuleException("The pending conquest refers to territories that cannot be found.");
+            throw new BusinessRuleException("InvalidGameState", "The pending conquest refers to territories that cannot be found.");
 
         CompletePendingConquest(attackerId, from, to, 1);
         return (attackerId, defeatedPlayerId);
@@ -70,7 +70,7 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "A conquest can only happen while the game is in progress.");
         if (CurrentPhase != GamePhase.Attack || CurrentPlayerId != playerId)
-            throw new BusinessRuleException("A conquest can only happen during the active player's Attack phase.");
+            throw new BusinessRuleException("NotInAttackPhase", "A conquest can only happen during the active player's Attack phase.");
         PendingConquestFromTerritoryId = from.Id;
         PendingConquestToTerritoryId = to.Id;
         BumpVersion();
@@ -80,12 +80,12 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "A conquest can only happen while the game is in progress.");
         if (PendingConquestFromTerritoryId != from.Id || PendingConquestToTerritoryId != to.Id)
-            throw new BusinessRuleException("There is no pending conquest for these territories.");
+            throw new BusinessRuleException("NoPendingConquest", "There is no pending conquest for these territories.");
         if (CurrentPlayerId != playerId || CurrentPhase != GamePhase.Attack)
-            throw new BusinessRuleException("Only the active player can complete a conquest.");
+            throw new BusinessRuleException("NotYourTurn", "Only the active player can complete a conquest.");
         var (minTroops, maxTroops) = ConquestTroopLimits(from);
         if (troops < minTroops || troops > maxTroops)
-            throw new BusinessRuleException("The origin territory must retain at least one troop.");
+            throw new BusinessRuleException("MustKeepOneTroop", "The origin territory must retain at least one troop.");
 
         from.RemoveTroops(troops);
         to.TransferOwnership(playerId, troops);
@@ -102,7 +102,7 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "Battles can only happen while the game is in progress.");
         if (from.GameId != Id || to.GameId != Id)
-            throw new BusinessRuleException("The territory is not part of this game.");
+            throw new BusinessRuleException("TerritoryNotInGame", "The territory is not part of this game.");
 
         if (battle.AttackerLosses > 0)
             from.RemoveTroops(battle.AttackerLosses);
@@ -118,7 +118,7 @@ public sealed partial class Game
         if (player.IsEliminated)
             return false;
         if (_territories.Any(territory => territory.OwnerId == playerId))
-            throw new BusinessRuleException("A player can only be eliminated after losing all territories.");
+            throw new BusinessRuleException("PlayerStillHasTerritories", "A player can only be eliminated after losing all territories.");
 
         player.Eliminate();
         BumpVersion();

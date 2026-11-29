@@ -56,7 +56,7 @@ public class DiceRollerTests
         var rolls = _sut.Roll(totalRolls);
         var counts = rolls.GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
 
-        // Udskriv det samlede resultat til konsollen
+        // Print the overall result to the console
         _output.WriteLine("========================================");
         _output.WriteLine($"RESULTAT AF {totalRolls:N0} TERNINGEKAST:");
         _output.WriteLine("----------------------------------------");

@@ -96,9 +96,6 @@ internal sealed class FakeMissionCardRepository : IMissionCardRepository
 {
     private readonly List<MissionCard> _cards = [];
 
-    public Task<MissionCard?> GetAsync(Guid gameId, Guid cardId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_cards.FirstOrDefault(card => card.GameId == gameId && card.Id == cardId));
-
     public Task<MissionCard?> GetByPlayerIdAsync(
         Guid gameId, Guid playerId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_cards.FirstOrDefault(card => card.GameId == gameId && card.PlayerId == playerId));

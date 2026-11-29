@@ -26,15 +26,6 @@ public sealed class TerritoriesController(TerritoryService territories, TurnServ
     public async Task<ActionResult<IEnumerable<TerritoryResponse>>> GetAll(Guid gameId, [FromQuery] Guid? ownerId, CancellationToken ct)
         => Ok(await territories.GetAllAsync(gameId, ownerId, ct));
 
-    /// <summary>Returns a single territory's state.</summary>
-    /// <response code="200">Territory returned.</response>
-    /// <response code="404">Territory not found.</response>
-    [HttpGet("{id:guid}")]
-    [ProducesResponseType<TerritoryResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<TerritoryResponse>> GetById(Guid gameId, Guid id, CancellationToken ct)
-        => Ok(await territories.GetByIdAsync(gameId, id, ct));
-
     /// <summary>Deploys troops from the authenticated player's reserve to their territory.</summary>
     [HttpPut("{id:guid}/deploy")]
     [ProducesResponseType<TerritoryResponse>(StatusCodes.Status200OK)]

@@ -77,7 +77,7 @@ public class BattleRulesTests
     [Fact]
     public void Fight_WhenTieOnHighestDie_DefenderWinsTie()
     {
-        // Risk-regel: Forsvarer vinder altid ved uafgjort
+        // Risk rule: the defender always wins a tie
         var result = BattleRules.Fight(new[] { 5 }, new[] { 5 });
 
         result.AttackerLosses.Should().Be(1);
@@ -102,8 +102,8 @@ public class BattleRulesTests
     [Fact]
     public void Fight_WhenAttackerHasMoreDiceThanDefender_ExtraDiceAreIgnored()
     {
-        // Angriber ruller 3 terninger [6, 5, 1], forsvarer kun 1 [4]
-        // Kun 6 mod 4 sammenlignes -> Forsvarer taber 1
+        // The attacker rolls 3 dice [6, 5, 1], the defender only 1 [4]
+        // Only 6 against 4 is compared -> the defender loses 1
         var result = BattleRules.Fight(new[] { 6, 5, 1 }, new[] { 4 });
 
         result.AttackerLosses.Should().Be(0);

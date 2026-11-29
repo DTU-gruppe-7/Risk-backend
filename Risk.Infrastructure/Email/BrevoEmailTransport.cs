@@ -5,8 +5,8 @@ using Risk.Application.Interfaces;
 namespace Risk.Infrastructure.Email;
 
 /// <summary>
-/// Sender via Brevos HTTP-API. HTTPS på port 443, fordi universitetsnettet blokerer SMTP på 587 og 465.
-/// Brevo kræver ikke et eget domæne, kun en verificeret afsenderadresse.
+/// Sends via Brevo's HTTP API. HTTPS on port 443, because the university network blocks SMTP on 587 and 465.
+/// Brevo does not require its own domain, only a verified sender address.
 /// </summary>
 public sealed class BrevoEmailTransport(HttpClient http, IOptions<EmailOptions> options) : IEmailTransport
 {
@@ -30,8 +30,8 @@ public sealed class BrevoEmailTransport(HttpClient http, IOptions<EmailOptions> 
         using var response = await http.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            // Brevos fejltekst siger fx, at afsenderen ikke er verificeret, eller at IP'en ikke er godkendt.
-            // Den indeholder ikke modtagerens adresse.
+            // Brevo's error text says, for example, that the sender is not verified or that the IP is not approved.
+            // It does not contain the recipient's address.
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             throw new HttpRequestException(
                 $"Brevo answered {(int)response.StatusCode}: {body[..Math.Min(body.Length, 300)]}",

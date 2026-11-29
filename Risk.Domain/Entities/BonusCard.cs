@@ -47,7 +47,7 @@ public sealed class BonusCard : AggregateRoot
     {
         Guard.NotEmpty(playerId, nameof(playerId));
         if (Used)
-            throw new BusinessRuleException("Cannot assign a card that has already been used.");
+            throw new BusinessRuleException("CardAlreadyUsed", "Cannot assign a card that has already been used.");
 
         var previousPlayerId = PlayerId;
         PlayerId = playerId;
@@ -58,17 +58,9 @@ public sealed class BonusCard : AggregateRoot
     public void MarkAsUsed()
     {
         if (Used)
-            throw new BusinessRuleException("Card has already been used.");
+            throw new BusinessRuleException("CardAlreadyUsed", "Card has already been used.");
 
         Used = true;
-        PlayerId = null;
-    }
-
-    public void ReturnToDeck()
-    {
-        if (Used)
-            return;
-
         PlayerId = null;
     }
 }

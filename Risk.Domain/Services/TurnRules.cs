@@ -12,7 +12,7 @@ public static class TurnRules
         GamePhase.Deployment => GamePhase.Attack,
         GamePhase.Attack => GamePhase.Fortify,
         GamePhase.Fortify => GamePhase.Deployment,
-        _ => throw new BusinessRuleException("The game has an invalid phase.")
+        _ => throw new BusinessRuleException("InvalidGameState", "The game has an invalid phase.")
     };
 
     /// <summary>
@@ -26,7 +26,7 @@ public static class TurnRules
             .OrderBy(player => player.TurnOrder)
             .ToList();
         if (active.Count == 0)
-            throw new BusinessRuleException("There are no active players left.");
+            throw new BusinessRuleException("NoActivePlayers", "There are no active players left.");
 
         var current = currentPlayerId is null
             ? null

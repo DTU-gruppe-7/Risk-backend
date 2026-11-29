@@ -1,19 +1,14 @@
 using Risk.Application.Common;
-using Risk.Application.Exceptions;
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
-using Risk.Domain.Entities;
-using Risk.Domain.Exceptions;
 
 namespace Risk.Application.Cards;
 
 /// <summary>Use cases for secret mission cards.</summary>
 public sealed class MissionCardService(
     IMissionCardRepository cards,
-    IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
-    GameAccess access,
-    IMapRepository mapRepository)
+    GameAccess access)
 {
     /// <summary>
     /// The current user's own mission cards in the game. Missions are secret,
@@ -28,24 +23,4 @@ public sealed class MissionCardService(
         var list = await cards.GetByGameIdAsync(gameId, me.Id, ct);
         return list.Select(MissionCardResponse.From).ToList();
     }
-
-    public async Task<MissionCardResponse> CompleteAsync(Guid gameId, Guid id, CancellationToken ct = default)
-    {
-        var game = await access.RequireParticipantWithDetailsAsync(gameId, ct);
-        // Checked before the card is looked up, so a game without missions answers with the rule, not 404.
-        game.EnsureMissionVictoryEnabled();
-
-        var player = access.RequireCurrentPlayer(game);
-        var map = await mapRepository.GetGraphAsync(ct);
-        var card = await cards.GetAsync(gameId, id, ct)
-                   ?? throw new NotFoundException("Mission card", id);
-
-        if (card.PlayerId != player.Id)
-            throw new ForbiddenException("You can only complete your own mission.");
-
-        game.WinByMission(card, map);
-        await unitOfWork.SaveChangesAsync(ct);
-        return MissionCardResponse.From(card);
-    }
-
 }

@@ -23,7 +23,7 @@ public static class ReinforcementRules
             4 => 30,
             5 => 25,
             6 => 20,
-            _ => throw new BusinessRuleException("Unsupported number of players for classic Risk."),
+            _ => throw new BusinessRuleException("WrongPlayerCount", "Unsupported number of players for classic Risk."),
         };
 
     /// <summary>Territories / 3 (at least <see cref="MinimumTerritoryReinforcements"/>) plus continent bonus.</summary>

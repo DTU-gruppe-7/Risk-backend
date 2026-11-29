@@ -51,11 +51,11 @@ public static class BattleRules
         if (defenderDice == null || defenderDice.Count == 0)
             throw new ArgumentException("Defender must roll at least 1 die.", nameof(defenderDice));
 
-        // Risk-regler: Sorter altid faldende (højeste terning først)
+        // Risk rules: always sort descending (highest die first)
         var sortedAttacker = attackerDice.OrderByDescending(d => d).ToList();
         var sortedDefender = defenderDice.OrderByDescending(d => d).ToList();
 
-        // Sammenlign parvis (højest mod højest, evt. næsthøjest mod næsthøjest)
+        // Compare in pairs (highest against highest, then second highest against second highest)
         var comparisons = sortedAttacker
             .Zip(sortedDefender, (attacker, defender) => new DiceComparison(attacker, defender, WinnerOf(attacker, defender)))
             .ToList();
@@ -63,7 +63,7 @@ public static class BattleRules
         return new BattleResult(sortedAttacker, sortedDefender, comparisons);
     }
 
-    // Uafgjort går altid til forsvareren i Risk
+    // A tie always goes to the defender in Risk
     private static BattleSide WinnerOf(int attackerDie, int defenderDie) =>
         attackerDie > defenderDie ? BattleSide.Attacker : BattleSide.Defender;
 }

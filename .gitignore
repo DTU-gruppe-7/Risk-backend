@@ -15,7 +15,7 @@ artifacts/
 publish/
 
 # ----------------------------------------------------------------------------
-# MSBuild, NuGet og test
+# MSBuild, NuGet and tests
 # ----------------------------------------------------------------------------
 *.binlog
 project.lock.json
@@ -30,14 +30,14 @@ TestResults/
 *.t
 
 # ----------------------------------------------------------------------------
-# Hemmeligheder og certifikater
+# Secrets and certificates
 #
-# Bemærk: appsettings.Development.json er IKKE ignoreret. Den indeholder kun
-# den fælles lokale databaseopsætning. Rigtige hemmeligheder ligger i
-# user-secrets, som aldrig befinder sig i repoet.
+# Note: appsettings.Development.json is NOT ignored. It only holds the
+# shared local database setup. Real secrets live in
+# user-secrets, which are never in the repo.
 #
-# Bemærk også: Risk.Api/openapi.json er IKKE ignoreret. Den er API'ets
-# kontrakt og skal versioneres, så ændringer er synlige i pull requests.
+# Also note: Risk.Api/openapi.json is NOT ignored. It is the API's
+# contract and is versioned, so changes show up in pull requests.
 # ----------------------------------------------------------------------------
 appsettings.Local.json
 appsettings.*.Local.json
@@ -51,7 +51,7 @@ secrets.json
 devcert.pem
 
 # ----------------------------------------------------------------------------
-# Editor og IDE
+# Editor and IDE
 # ----------------------------------------------------------------------------
 .vs/
 .idea/
@@ -79,5 +79,5 @@ Thumbs.db
 ehthumbs.db
 desktop.ini
 
-# Claude Code (lokal, ikke versioneret)
+# Claude Code (local, not versioned)
 CLAUDE.md

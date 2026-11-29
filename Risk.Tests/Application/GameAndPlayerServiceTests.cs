@@ -43,8 +43,6 @@ public class GameAndPlayerServiceTests
             new ConquestResolver(_bonusCards, new FakeMissionCardRepository(), new FakeMapRepository()),
             responses);
         _playerService = new PlayerService(
-            new FakeBonusCardRepository(),
-            new FakeMissionCardRepository(),
             _unitOfWork,
             _currentUser,
             access);
@@ -93,9 +91,6 @@ public class GameAndPlayerServiceTests
         Assert.Equal(CardTradeMode.Progressive, standard.Settings!.CardTradeMode);
         Assert.Equal(CardTradeMode.Fixed, fixedGame.Settings!.CardTradeMode);
 
-        var updated = await _gameService.UpdateSettingsAsync(standard.Id,
-            new UpdateGameSettingRequest(4, 0, false, false, CardTradeMode: CardTradeMode.Fixed));
-        Assert.Equal(CardTradeMode.Fixed, updated.CardTradeMode);
     }
 
     [Fact]

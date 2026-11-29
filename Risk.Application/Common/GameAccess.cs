@@ -33,7 +33,7 @@ public sealed class GameAccess(
     {
         var game = await RequireGameAsync(gameId, ct);
         if (!game.HasParticipant(userId))
-            throw new ForbiddenException("You are not part of this game.");
+            throw new ForbiddenException("NotInGame", "You are not part of this game.");
         return game;
     }
 
@@ -41,7 +41,7 @@ public sealed class GameAccess(
     {
         var game = await RequireGameWithDetailsAsync(gameId, ct);
         if (!game.HasParticipant(currentUser.UserId))
-            throw new ForbiddenException("You are not part of this game.");
+            throw new ForbiddenException("NotInGame", "You are not part of this game.");
         return game;
     }
 
@@ -54,17 +54,17 @@ public sealed class GameAccess(
     {
         var game = await RequireGameWithDetailsAsync(gameId, ct);
         var player = game.FindPlayerByUser(userId)
-                     ?? throw new ForbiddenException("You are not a player in this game.");
+                     ?? throw new ForbiddenException("NotAPlayer", "You are not a player in this game.");
         if (player.IsEliminated)
-            throw new ForbiddenException("You have been eliminated from this game.");
+            throw new ForbiddenException("PlayerEliminated", "You have been eliminated from this game.");
         if (game.State != GameState.InProgress)
-            throw new BusinessRuleException("The game is not in progress.");
+            throw new BusinessRuleException("GameNotInProgress", "The game is not in progress.");
         game.EnsureCurrentTurn(player.Id);
         return (game, player);
     }
 
     public Player RequireCurrentPlayer(Game game) =>
-        FindCurrentPlayer(game) ?? throw new ForbiddenException("You are not a player in this game.");
+        FindCurrentPlayer(game) ?? throw new ForbiddenException("NotAPlayer", "You are not a player in this game.");
 
     /// <summary>The current user's player in the game, or null for a host who only watches.</summary>
     public Player? FindCurrentPlayer(Game game) => game.FindPlayerByUser(currentUser.UserId);
@@ -74,15 +74,7 @@ public sealed class GameAccess(
     {
         var game = await RequireGameAsync(gameId, ct);
         if (!game.IsHost(currentUser.UserId))
-            throw new ForbiddenException("Only the host can do this.");
-        return game;
-    }
-
-    public async Task<Game> RequireHostWithDetailsAsync(Guid gameId, CancellationToken ct = default)
-    {
-        var game = await RequireGameWithDetailsAsync(gameId, ct);
-        if (!game.IsHost(currentUser.UserId))
-            throw new ForbiddenException("Only the host can do this.");
+            throw new ForbiddenException("HostOnly", "Only the host can do this.");
         return game;
     }
 }

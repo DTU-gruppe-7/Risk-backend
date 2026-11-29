@@ -105,19 +105,28 @@ public sealed partial class Game : AggregateRoot
     public void EnsureCurrentTurn(Guid playerId)
     {
         if (CurrentPlayerId != playerId)
-            throw new BusinessRuleException("It is not this player's turn.");
+            throw new BusinessRuleException("NotYourTurn", "It is not this player's turn.");
     }
 
     /// <summary>The board with this game's territory state. Requires <see cref="Territories"/> to be loaded.</summary>
     public GameBoard BoardOn(MapGraph map) => new(map, _territories);
 
     private Player RequirePlayer(Guid playerId) =>
-        FindPlayer(playerId) ?? throw new BusinessRuleException("The player is not part of this game.");
+        FindPlayer(playerId) ?? throw new BusinessRuleException("PlayerNotInGame", "The player is not part of this game.");
 
+    /// <summary>Rejects an action the game's state does not allow. The code follows from the state that was expected.</summary>
     private void EnsureState(GameState expected, string message)
     {
-        if (State != expected)
-            throw new BusinessRuleException(message);
+        if (State == expected)
+            return;
+
+        var code = expected switch
+        {
+            GameState.InProgress => "GameNotInProgress",
+            GameState.Lobby => "GameAlreadyStarted",
+            _ => "InvalidGameState",
+        };
+        throw new BusinessRuleException(code, message);
     }
 
     /// <summary>Every change to the aggregate goes through here, so every change raises <see cref="GameChanged"/>.</summary>

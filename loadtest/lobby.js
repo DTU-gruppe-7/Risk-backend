@@ -1,7 +1,7 @@
-// Belastningstest af lobbyens kald. Kør mod den lokale testbackend (docker-compose.loadtest.yml):
+// Load test of the lobby's requests. Run against the local test backend (docker-compose.loadtest.yml):
 //   k6 run loadtest/lobby.js
-// Hver virtuel bruger registrerer sig én gang og genbruger tokenet. Registreringen er tagget
-// for sig og indgår ikke i tærsklerne, fordi PBKDF2 med 210.000 iterationer er bevidst langsom.
+// Each virtual user registers once and reuses the token. Registration is tagged
+// separately and is not part of the thresholds, because PBKDF2 with 210,000 iterations is deliberately slow.
 import http from 'k6/http'
 import { check, fail, sleep } from 'k6'
 
@@ -26,7 +26,7 @@ export const options = {
     },
   },
   thresholds: {
-    // Referenceværdier, ikke krav fra en kunde. Testen fejler, hvis de overskrides.
+    // Reference values, not requirements from a customer. The test fails if they are exceeded.
     'http_req_failed{name:games}': ['rate<0.01'],
     'http_req_duration{name:games}': ['p(95)<500'],
     'http_req_duration{name:map}': ['p(95)<500'],
@@ -35,7 +35,7 @@ export const options = {
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
 }
 
-// Én variabel pr. virtuel bruger: hver VU kører sin egen kopi af modulet.
+// One variable per virtual user: every VU runs its own copy of the module.
 let token = null
 
 function register() {

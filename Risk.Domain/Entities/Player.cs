@@ -67,7 +67,7 @@ public sealed class Player
     {
         Guard.Positive(troops, nameof(troops));
         if (troops > ReinforcementTroops)
-            throw new BusinessRuleException("Cannot place more troops than the player has in reserve.");
+            throw new BusinessRuleException("NotEnoughReserve", "Cannot place more troops than the player has in reserve.");
 
         ReinforcementTroops -= troops;
     }

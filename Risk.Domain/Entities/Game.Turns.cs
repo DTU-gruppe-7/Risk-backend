@@ -12,12 +12,12 @@ public sealed partial class Game
         EnsureState(GameState.InProgress, "A phase can only be ended while the game is in progress.");
         EnsureCurrentTurn(playerId);
         if (RequirePlayer(playerId).IsEliminated)
-            throw new BusinessRuleException("An eliminated player cannot end a phase.");
+            throw new BusinessRuleException("PlayerEliminated", "An eliminated player cannot end a phase.");
         EnsureNoPendingConquest();
         if (expectedNextPhase != TurnRules.NextPhase(CurrentPhase))
-            throw new BusinessRuleException($"The next phase must be {TurnRules.NextPhase(CurrentPhase)}.");
+            throw new BusinessRuleException("WrongNextPhase", $"The next phase must be {TurnRules.NextPhase(CurrentPhase)}.");
         if (expectedNextPhase == GamePhase.Attack && RequirePlayer(playerId).ReinforcementTroops > 0)
-            throw new BusinessRuleException("All reinforcement troops must be deployed before attacking.");
+            throw new BusinessRuleException("TroopsLeftToDeploy", "All reinforcement troops must be deployed before attacking.");
 
         if (expectedNextPhase == GamePhase.Attack)
         {
@@ -114,21 +114,21 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "Fortification can only happen while the game is in progress.");
         if (CurrentPhase != GamePhase.Fortify)
-            throw new BusinessRuleException("Fortification can only happen during the Fortify phase.");
+            throw new BusinessRuleException("NotInFortifyPhase", "Fortification can only happen during the Fortify phase.");
         EnsureCurrentTurn(playerId);
         if (RequirePlayer(playerId).IsEliminated)
-            throw new BusinessRuleException("An eliminated player cannot fortify.");
+            throw new BusinessRuleException("PlayerEliminated", "An eliminated player cannot fortify.");
         if (from.GameId != Id || to.GameId != Id)
-            throw new BusinessRuleException("Both territories must belong to this game.");
+            throw new BusinessRuleException("TerritoryNotInGame", "Both territories must belong to this game.");
         EnsureNoPendingConquest();
         if (troops <= 0)
-            throw new BusinessRuleException("At least one troop must be moved.");
+            throw new BusinessRuleException("NoTroopsMoved", "At least one troop must be moved.");
 
         var board = BoardOn(map);
         if (!board.CanFortify(from.Identifier, to.Identifier, playerId))
-            throw new BusinessRuleException("The selected territories cannot be fortified.");
+            throw new BusinessRuleException("InvalidFortify", "The selected territories cannot be fortified.");
         if (troops >= from.TroopCount)
-            throw new BusinessRuleException("The originating territory must retain at least one troop.");
+            throw new BusinessRuleException("MustKeepOneTroop", "The originating territory must retain at least one troop.");
 
         from.RemoveTroops(troops);
         to.AddTroops(troops);
@@ -139,15 +139,15 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "Troops can only be deployed while the game is in progress.");
         if (CurrentPhase != GamePhase.Deployment)
-            throw new BusinessRuleException("Troops can only be deployed during the Deployment phase.");
+            throw new BusinessRuleException("NotInDeploymentPhase", "Troops can only be deployed during the Deployment phase.");
         EnsureCurrentTurn(playerId);
         EnsureNoPendingConquest();
 
         var player = RequirePlayer(playerId);
         if (territory.GameId != Id)
-            throw new BusinessRuleException("The territory is not part of this game.");
+            throw new BusinessRuleException("TerritoryNotInGame", "The territory is not part of this game.");
         if (territory.OwnerId != playerId)
-            throw new BusinessRuleException("You can only deploy troops to your own territories.");
+            throw new BusinessRuleException("DeployOnlyOwnTerritory", "You can only deploy troops to your own territories.");
 
         player.PlaceTroops(troops);
         territory.AddTroops(troops);

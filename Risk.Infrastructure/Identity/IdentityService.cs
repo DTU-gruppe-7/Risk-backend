@@ -40,7 +40,7 @@ public sealed class IdentityService(
             return null;
         }
 
-        // Samme svar som ved forkert password, så svaret ikke afslører, at kontoen er låst.
+        // The same answer as for a wrong password, so the answer does not reveal that the account is locked.
         if (await userManager.IsLockedOutAsync(account))
         {
             logger.LogWarning("Login rejected: account {UserId} is locked.", account.DomainUserId);
@@ -58,7 +58,7 @@ public sealed class IdentityService(
 
         await userManager.ResetAccessFailedCountAsync(account);
 
-        // Først efter passwordtjekket, så et forkert password aldrig afslører, om kontoen er bekræftet.
+        // Only after the password check, so a wrong password never reveals whether the account is confirmed.
         if (!account.EmailConfirmed)
         {
             logger.LogInformation("Login refused: account {UserId} has not confirmed its email.", account.DomainUserId);
@@ -106,8 +106,8 @@ public sealed class IdentityService(
             return null;
         }
 
-        // Identitys bekræftelsestoken virker, indtil security stamp ændres. Uden dette ville linket
-        // logge enhver med adgang til mailen ind igen og igen i 24 timer.
+        // Identity's confirmation token works until the security stamp changes. Without this the link would
+        // log anyone with access to the mail in again and again for 24 hours.
         await userManager.UpdateSecurityStampAsync(account);
         logger.LogInformation("Account {UserId} confirmed its email.", account.DomainUserId);
         return account.DomainUserId;
@@ -131,7 +131,7 @@ public sealed class IdentityService(
         if (account is null || Decode(token) is not { } decoded)
             return null;
 
-        // Ændrer security stamp, så linket (og alle andre nulstillingslinks) holder op med at virke.
+        // Changes the security stamp, so the link (and every other reset link) stops working.
         var result = await userManager.ResetPasswordAsync(account, decoded, newPassword);
         if (!result.Succeeded)
         {
@@ -144,7 +144,7 @@ public sealed class IdentityService(
             throw ValidationFailed(result);
         }
 
-        // Linket beviste, at brugeren kan læse mailen, og det er alt, en bekræftelse beviser.
+        // The link proved that the user can read the mail, and that is all a confirmation proves.
         if (!account.EmailConfirmed)
         {
             account.EmailConfirmed = true;
@@ -164,7 +164,7 @@ public sealed class IdentityService(
         new(account.Id.ToString(), account.DomainUserId, account.Email!,
             Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token)));
 
-    // Identitys tokens indeholder '+', '/' og '=', som ikke overlever en URL. Linkene bærer dem som Base64Url.
+    // Identity's tokens contain '+', '/' and '=', which do not survive a URL. The links carry them as Base64Url.
     private static string? Decode(string token)
     {
         try

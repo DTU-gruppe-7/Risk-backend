@@ -22,15 +22,4 @@ public sealed class TerritoryService(GameAccess access, FogOfWar fogOfWar)
             .Select(TerritoryResponse.From)
             .ToList();
     }
-
-    public async Task<TerritoryResponse> GetByIdAsync(Guid gameId, Guid id, CancellationToken ct = default)
-    {
-        var game = await access.RequireParticipantWithDetailsAsync(gameId, ct);
-        var territory = game.RequireTerritory(id);
-        var visible = await fogOfWar.VisibleTerritoriesAsync(game, ct);
-        if (visible is not null && !visible.Contains(territory.Identifier))
-            throw new NotFoundException("Territory", id);
-
-        return TerritoryResponse.From(territory);
-    }
 }

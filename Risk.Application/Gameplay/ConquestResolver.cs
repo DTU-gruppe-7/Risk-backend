@@ -70,9 +70,9 @@ public sealed class ConquestResolver(
         Game game, Guid playerId, CancellationToken cancellationToken = default)
     {
         var player = game.FindPlayer(playerId)
-                     ?? throw new BusinessRuleException("The player is not part of the game.");
+                     ?? throw new BusinessRuleException("PlayerNotInGame", "The player is not part of the game.");
         if (game.CurrentPlayerId != player.Id)
-            throw new BusinessRuleException("Only the player whose turn it is can receive the conquest card.");
+            throw new BusinessRuleException("NotYourTurn", "Only the player whose turn it is can receive the conquest card.");
 
         if (!game.HasConqueredTerritoryThisTurn)
             return false;

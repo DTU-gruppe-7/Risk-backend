@@ -34,7 +34,7 @@ public static class DependencyInjection
         services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                // NIST SP 800-63B: mindst 15 tegn ved én faktor og ingen kompositionsregler.
+                // NIST SP 800-63B: at least 15 characters for a single factor and no composition rules.
                 options.Password.RequiredLength = 15;
                 options.Password.RequireDigit = false;
                 options.Password.RequireLowercase = false;
@@ -49,18 +49,18 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders()
             .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName);
-        // Tokens til linkene i mailene (AddDefaultTokenProviders ovenfor). De er krypteret med
-        // DataProtection-nøglerne nedenfor. Nulstillingslinks bruger deres egen provider.
+        // Tokens for the links in the mails (AddDefaultTokenProviders above). They are encrypted with
+        // the DataProtection keys below. Reset links use their own provider.
         services.Configure<IdentityOptions>(options =>
             options.Tokens.PasswordResetTokenProvider = PasswordResetTokenProvider.ProviderName);
-        // Bekræftelseslinks (standard-provideren) virker i 24 timer, nulstillingslinks i 1 time.
+        // Confirmation links (the default provider) work for 24 hours, reset links for 1 hour.
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
-        // OWASP: mindst 210.000 iterationer for PBKDF2-HMAC-SHA512, som Identity bruger. Standarden er 100.000.
+        // OWASP: at least 210,000 iterations for PBKDF2-HMAC-SHA512, which Identity uses. The default is 100,000.
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddSingleton<AuthMetrics>();
 
-        // DataProtection-nøgler i databasen, så de overlever deploys og virker med read-only containere
+        // DataProtection keys in the database, so they survive deploys and work with read-only containers
         services.AddDataProtection()
             .SetApplicationName("Risk")
             .PersistKeysToDbContext<AppDbContext>();
@@ -71,7 +71,7 @@ public static class DependencyInjection
         services.AddSingleton(sp =>
             new AuthTokenSettings(sp.GetRequiredService<IOptions<JwtOptions>>().Value.RefreshTokenLifetime));
 
-        // Email: kø i hukommelsen + udbyderen valgt i Email:Provider. Program.cs tjekker konfigurationen ved opstart.
+        // Email: an in-memory queue + the provider chosen in Email:Provider. Program.cs checks the configuration at startup.
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.SectionName));
         services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
@@ -105,15 +105,15 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Tilpasser API'ets forbindelse til en lille server (1 vCPU, 256–512 MiB til databasen).
+    /// Tunes the API's connection for a small server (1 vCPU, 256–512 MiB for the database).
     /// <list type="bullet">
-    /// <item><b>jit=off</b>: JIT hjælper store analytiske queries, men koster 100+ ms at kompilere pr.
-    /// kørsel, og API'ets queries tager under 1 ms. Et for højt prisskøn fik Postgres til at
-    /// JIT-kompilere TurnTimeoutWorkers query hvert sekund (opgave 26).</item>
-    /// <item><b>Maximum Pool Size</b>: Npgsqls standard er 100, men Postgres har kun 97 ledige forbindelser,
-    /// og på én CPU giver flere samtidige forbindelser ikke mere gennemløb. I stresstesten (opgave 14)
-    /// hævede en pulje på 20 grænsen fra cirka 75 til over 100 lobby-indlæsninger i sekundet, og
-    /// fejlene om manglende forbindelser forsvandt (opgave 27).</item>
+    /// <item><b>jit=off</b>: JIT helps large analytical queries, but costs 100+ ms to compile per
+    /// run, and the API's queries take under 1 ms. Too high a cost estimate made Postgres
+    /// JIT-compile TurnTimeoutWorker's query every second (task 26).</item>
+    /// <item><b>Maximum Pool Size</b>: Npgsql's default is 100, but Postgres has only 97 free connections,
+    /// and on one CPU more concurrent connections give no more throughput. In the stress test (task 14)
+    /// a pool of 20 raised the limit from about 75 to over 100 lobby loads per second, and
+    /// the errors about missing connections went away (task 27).</item>
     /// </list>
     /// </summary>
     internal static string? ConnectionStringForApi(string? connectionString, int maxPoolSize)

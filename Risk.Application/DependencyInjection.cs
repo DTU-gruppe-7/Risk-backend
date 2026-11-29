@@ -11,7 +11,6 @@ using Risk.Application.Map;
 using Risk.Application.Players;
 using Risk.Application.Realtime;
 using Risk.Application.Territories;
-using Risk.Application.Users;
 
 namespace Risk.Application;
 
@@ -32,7 +31,6 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
         services.AddScoped<AccountEmailService>();
         services.AddSingleton<EmailThrottle>();
-        services.AddScoped<UserService>();
         services.AddScoped<GameService>();
         services.AddScoped<PlayerService>();
         services.AddScoped<TerritoryService>();

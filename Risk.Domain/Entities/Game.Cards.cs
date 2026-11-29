@@ -16,11 +16,11 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "Cards can only be traded while the game is in progress.");
         if (CurrentPlayerId != playerId || CurrentPhase != GamePhase.Deployment)
-            throw new BusinessRuleException("Cards can only be traded during the current player's Deployment phase.");
+            throw new BusinessRuleException("TradeOnlyInDeployment", "Cards can only be traded during the current player's Deployment phase.");
         if (!CardTradeRules.IsOwnUnusedSet(playerId, cards))
-            throw new BusinessRuleException("You must trade three unused cards from your own hand.");
+            throw new BusinessRuleException("CardsNotInHand", "You must trade three unused cards from your own hand.");
         if (!CardTradeRules.IsValidSet(cards))
-            throw new BusinessRuleException("The selected cards do not form a valid combination.");
+            throw new BusinessRuleException("InvalidCardSet", "The selected cards do not form a valid combination.");
 
         var result = PreviewCardTrade(playerId, cards)!;
         foreach (var card in cards)
@@ -68,7 +68,7 @@ public sealed partial class Game
     {
         if (HandForcesCardTrade(handSize))
             throw new BusinessRuleException(
-                "Players with five or more cards must trade in cards before continuing.");
+                "MustTradeCards", "Players with five or more cards must trade in cards before continuing.");
     }
 
     /// <summary>
@@ -89,7 +89,7 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "Cards can only be traded while the game is in progress.");
         if (CurrentPhase != GamePhase.Attack)
-            throw new BusinessRuleException("Only an active Attack phase can return to Deployment.");
+            throw new BusinessRuleException("NotInAttackPhase", "Only an active Attack phase can return to Deployment.");
         EnsureNoPendingConquest();
 
         CurrentPhase = GamePhase.Deployment;

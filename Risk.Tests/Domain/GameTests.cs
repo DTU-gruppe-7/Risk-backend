@@ -508,20 +508,18 @@ public class GameTests
     }
 
     [Fact]
-    public void Start_and_End_follow_the_state_machine()
+    public void A_game_can_only_be_started_once()
     {
         var game = new Game(Host);
         game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
 
-        Assert.Throws<BusinessRuleException>(game.End);
         game.StartInJoinOrder(Map);
         Assert.Throws<BusinessRuleException>(() => game.Start(Map, new Random(1)));
-        game.End();
 
-        Assert.Equal(GameState.Finished, game.State);
+        Assert.Equal(GameState.InProgress, game.State);
         Assert.NotNull(game.StartedAt);
-        Assert.NotNull(game.EndedAt);
+        Assert.Null(game.EndedAt);
     }
 
     [Fact]

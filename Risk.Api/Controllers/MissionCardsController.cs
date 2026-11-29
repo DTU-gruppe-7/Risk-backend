@@ -23,17 +23,4 @@ public sealed class MissionCardsController(MissionCardService cards) : Controlle
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<MissionCardResponse>>> GetMine(Guid gameId, CancellationToken ct)
         => Ok(await cards.GetMineAsync(gameId, ct));
-
-    /// <summary>Marks a mission as completed — the assigned player wins.</summary>
-    /// <response code="200">Mission completed.</response>
-    /// <response code="403">Caller is not part of the game.</response>
-    /// <response code="404">Mission card not found.</response>
-    /// <response code="409">Mission not assigned or already completed.</response>
-    [HttpPut("{id:guid}/complete")]
-    [ProducesResponseType<MissionCardResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<MissionCardResponse>> Complete(Guid gameId, Guid id, CancellationToken ct)
-        => Ok(await cards.CompleteAsync(gameId, id, ct));
 }

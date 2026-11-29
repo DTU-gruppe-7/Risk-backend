@@ -43,7 +43,7 @@ public sealed class GameService(
     {
         var game = await access.RequireGameWithDetailsAsync(id, ct);
         if (fogOfWar.IsActive(game) && !game.HasParticipant(currentUser.UserId))
-            throw new ForbiddenException("You are not part of this game.");
+            throw new ForbiddenException("NotInGame", "You are not part of this game.");
 
         return await responses.DetailAsync(game, ct);
     }
@@ -81,32 +81,5 @@ public sealed class GameService(
 
         await unitOfWork.SaveChangesAsync(ct);
         return await responses.DetailAsync(game, ct);
-    }
-
-    public async Task<GameDetailResponse> EndAsync(Guid id, CancellationToken ct = default)
-    {
-        var game = await access.RequireHostAsync(id, ct);
-        game.End();
-
-        await unitOfWork.SaveChangesAsync(ct);
-        return await responses.DetailAsync(game, ct);
-    }
-
-    public async Task<GameSettingResponse> GetSettingsAsync(Guid id, CancellationToken ct = default)
-    {
-        var game = await access.RequireGameAsync(id, ct);
-        var settings = game.Settings ?? throw new NotFoundException("Settings for game", id);
-        return GameSettingResponse.From(settings);
-    }
-
-    public async Task<GameSettingResponse> UpdateSettingsAsync(Guid id, UpdateGameSettingRequest request, CancellationToken ct = default)
-    {
-        var game = await access.RequireHostAsync(id, ct);
-        game.ConfigureSettings(request.MaxPlayers, request.TurnTimeLimit,
-            request.HasFogOfWar, request.HasMissions, request.BlizzardCount, request.VictoryMode,
-            request.CardTradeMode);
-
-        await unitOfWork.SaveChangesAsync(ct);
-        return GameSettingResponse.From(game.Settings!);
     }
 }

@@ -32,9 +32,6 @@ public class BonusCardRepository(AppDbContext context) : Repository<BonusCard>(c
 
 public class MissionCardRepository(AppDbContext context) : Repository<MissionCard>(context), IMissionCardRepository
 {
-    public Task<MissionCard?> GetAsync(Guid gameId, Guid cardId, CancellationToken cancellationToken = default) =>
-        _dbSet.FirstOrDefaultAsync(m => m.Id == cardId && m.GameId == gameId, cancellationToken);
-
     public Task<MissionCard?> GetByPlayerIdAsync(
         Guid gameId, Guid playerId, CancellationToken cancellationToken = default) =>
         _dbSet.FirstOrDefaultAsync(

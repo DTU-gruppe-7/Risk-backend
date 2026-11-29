@@ -11,8 +11,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options), IDataProtectionKeyContext
 {
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
-    // Bemærk navnet: IdentityDbContext har allerede en Users-property til
-    // ApplicationUser, så domæne-brugerne får deres eget navn.
+    // Note the name: IdentityDbContext already has a Users property for
+    // ApplicationUser, so the domain users get their own name.
     public DbSet<User> DomainUsers => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Game> Games => Set<Game>();

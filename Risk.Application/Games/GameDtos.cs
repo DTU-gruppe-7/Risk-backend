@@ -153,15 +153,6 @@ public sealed record CreateGameRequest(
     GameVictoryMode? VictoryMode = null,
     string? Color = null, CardTradeMode? CardTradeMode = null);
 
-/// <summary>Payload to fully replace game settings.</summary>
-/// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off.</param>
-/// <param name="CardTradeMode">How traded bonus card sets are valued. Default: Progressive.</param>
-public sealed record UpdateGameSettingRequest(
-    int MaxPlayers, int TurnTimeLimit,
-    bool HasFogOfWar, bool HasMissions, int BlizzardCount = 0,
-    GameVictoryMode? VictoryMode = null,
-    CardTradeMode? CardTradeMode = null);
-
 /// <summary>Payload to change the current game phase.</summary>
 /// <param name="Phase">New phase.</param>
 public sealed record SetPhaseRequest(GamePhase Phase);

@@ -1,22 +1,22 @@
 # ============================================================================
 #  Risk backend - .gitattributes
 #
-#  Normaliserer linjeskift, så Windows- og Mac-maskiner ikke skiftes til at
-#  ændre hver eneste linje i hver eneste fil.
+#  Normalises line endings, so Windows and Mac machines do not take turns
+#  changing every single line in every single file.
 # ============================================================================
 
-# Git gemmer altid LF. Arbejdsmappen får LF på alle platforme.
+# Git always stores LF. The working tree gets LF on every platform.
 * text=auto eol=lf
 
-# Filer der kræver CRLF for at virke på Windows
+# Files that need CRLF to work on Windows
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.sln text eol=crlf
 
-# Shell-scripts skal altid have LF, også når de checkes ud på Windows
+# Shell scripts must always have LF, also when checked out on Windows
 *.sh  text eol=lf
 
-# Binære filer må ikke røres
+# Binary files must not be touched
 *.png   binary
 *.jpg   binary
 *.jpeg  binary
@@ -27,9 +27,9 @@
 *.pfx   binary
 *.snk   binary
 
-# Genereret kontrakt: fold den sammen i diffs, men versionér den
+# Generated contract: collapse it in diffs, but version it
 Risk.Api/openapi.json linguist-generated
 
-# EF Core migrations er genereret og fylder meget i reviews
+# EF Core migrations are generated and take up a lot of space in reviews
 **/Migrations/*.Designer.cs linguist-generated
 **/Migrations/*ModelSnapshot.cs linguist-generated

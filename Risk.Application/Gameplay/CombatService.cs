@@ -27,9 +27,9 @@ public sealed class CombatService(
             dto.GameId, dto.FromTerritoryId, dto.ToTerritoryId, cancellationToken);
 
         if (dto.AttackingTroopsCount is < 1 or > BattleRules.MaxAttackerDice)
-            throw new DomainValidationException("Must attack with 1, 2, or 3 troops.");
+            throw new DomainValidationException("InvalidAttackDice", "Must attack with 1, 2, or 3 troops.");
         if (dto.AttackingTroopsCount >= context.From.TroopCount)
-            throw new BusinessRuleException("Originating territory must retain at least 1 troop.");
+            throw new BusinessRuleException("MustKeepOneTroop", "Originating territory must retain at least 1 troop.");
 
         // Validated before rolling: a conquest only happens when the attacker loses no troops,
         // so the origin's troop count is already final here. Rejecting after the roll would
@@ -39,7 +39,7 @@ public sealed class CombatService(
              requestedMove > context.From.TroopCount - 1))
         {
             throw new DomainValidationException(
-                $"Conquest requires moving between {dto.AttackingTroopsCount} and " +
+                "InvalidConquestMove", $"Conquest requires moving between {dto.AttackingTroopsCount} and " +
                 $"{context.From.TroopCount - 1} troops.");
         }
 
@@ -84,7 +84,7 @@ public sealed class CombatService(
 
         if (context.From.TroopCount <= 1)
             throw new BusinessRuleException(
-                "Originating territory must have at least 2 troops to initiate an attack.");
+                "AttackNeedsTwoTroops", "Originating territory must have at least 2 troops to initiate an attack.");
 
         var rounds = new List<BlitzRoundDto>();
         var totalAttackerLosses = 0;
@@ -145,10 +145,10 @@ public sealed class CombatService(
 
         if (game.State != GameState.InProgress)
             throw new BusinessRuleException(
-                "Attacks can only be initiated while the game is in progress.");
+                "GameNotInProgress", "Attacks can only be initiated while the game is in progress.");
         if (game.CurrentPhase != GamePhase.Attack)
             throw new BusinessRuleException(
-                "Attacks can only be initiated during the Attack phase.");
+                "NotInAttackPhase", "Attacks can only be initiated during the Attack phase.");
 
         var player = access.RequireCurrentPlayer(game);
         game.EnsureNoPendingConquest();
@@ -158,15 +158,15 @@ public sealed class CombatService(
         var to = game.RequireTerritory(toTerritoryId, "Defending territory");
         if (from.OwnerId != player.Id)
             throw new BusinessRuleException(
-                "Attacking player does not own the originating territory.");
+                "AttackFromOwnTerritory", "Attacking player does not own the originating territory.");
         if (to.OwnerId == player.Id)
-            throw new BusinessRuleException("Cannot attack your own territory.");
+            throw new BusinessRuleException("AttackOwnTerritory", "Cannot attack your own territory.");
 
         var graph = await mapRepository.GetGraphAsync(cancellationToken);
         fogOfWar.EnsureTargetVisible(game, graph, player.Id, to);
         if (!game.BoardOn(graph).CanAttack(from.Identifier, to.Identifier, player.Id))
             throw new BusinessRuleException(
-                "The attack is not allowed from the selected territories.");
+                "InvalidAttack", "The attack is not allowed from the selected territories.");
 
         return new AttackContext(game, from, to, player.Id);
     }
@@ -192,7 +192,7 @@ public sealed class CombatService(
     {
         var defeatedPlayerId = to.OwnerId
                                ?? throw new BusinessRuleException(
-                                   "A conquered territory must have an owner.");
+                                   "InvalidGameState", "A conquered territory must have an owner.");
         game.CompletePendingConquest(playerId, from, to, troops);
         await conquestResolver.ResolveAsync(
             game, playerId, defeatedPlayerId, cancellationToken);

@@ -11,7 +11,7 @@ public sealed partial class Game
         EnsureState(GameState.InProgress, "A game can only be won while it is in progress.");
         var player = RequirePlayer(playerId);
         if (player.IsEliminated)
-            throw new BusinessRuleException("An eliminated player cannot win the game.");
+            throw new BusinessRuleException("PlayerEliminated", "An eliminated player cannot win the game.");
 
         WinnerId = player.Id;
         State = GameState.Finished;
@@ -26,7 +26,7 @@ public sealed partial class Game
     {
         EnsureState(GameState.InProgress, "A mission can only be completed while the game is in progress.");
         if (Settings?.HasMissions != true)
-            throw new BusinessRuleException("Mission victory is not enabled for this game.");
+            throw new BusinessRuleException("MissionsDisabled", "Mission victory is not enabled for this game.");
     }
 
     /// <summary>
@@ -37,7 +37,7 @@ public sealed partial class Game
     {
         EnsureMissionVictoryEnabled();
         if (mission.GameId != Id)
-            throw new BusinessRuleException("The mission is not part of this game.");
+            throw new BusinessRuleException("MissionNotInGame", "The mission is not part of this game.");
 
         mission.Complete(this, map);
         FinishWithWinner(mission.PlayerId!.Value);

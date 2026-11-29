@@ -65,8 +65,8 @@ public sealed class GameListTests(ApiFixture api)
         return (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
     }
 
-    /// <summary>A game the others join, the host starts and then ends.</summary>
-    private static async Task<Guid> CreateFinishedGameAsync(TestUser host, bool hostPlays, params TestUser[] others)
+    /// <summary>A game the others join, the host starts and the first player then wins.</summary>
+    private async Task<Guid> CreateFinishedGameAsync(TestUser host, bool hostPlays, params TestUser[] others)
     {
         var gameId = await CreateGameAsync(host, hostPlays);
         var colors = new Queue<string>(["blue", "green", "yellow"]);
@@ -75,7 +75,7 @@ public sealed class GameListTests(ApiFixture api)
                 .EnsureSuccessStatusCode();
 
         (await host.Http.PutAsync($"/api/games/{gameId}/start", null)).EnsureSuccessStatusCode();
-        (await host.Http.PutAsync($"/api/games/{gameId}/end", null)).EnsureSuccessStatusCode();
+        await api.FinishGameAsync(gameId);
         return gameId;
     }
 
