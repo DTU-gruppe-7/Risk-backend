@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Risk.Application.Gameplay;
 using Risk.Application.Games;
 using Risk.Domain.Entities;
 
@@ -9,7 +10,7 @@ namespace Risk.Api.Controllers;
 [ApiController]
 [Route("api/games")]
 [Authorize]
-public sealed class GamesController(GameService games) : ControllerBase
+public sealed class GamesController(GameService games, TurnService turns) : ControllerBase
 {
     /// <summary>Lists games, newest first, optionally filtered by state.</summary>
     /// <param name="state">Optional filter: Lobby | InProgress | Finished. Repeat it for several states.</param>
@@ -54,19 +55,6 @@ public sealed class GamesController(GameService games) : ControllerBase
     public async Task<ActionResult<GameDetailResponse>> Start(Guid id, CancellationToken ct)
         => Ok(await games.StartAsync(id, ct));
 
-    /// <summary>Ends the game (InProgress → Finished). Only the host may do this.</summary>
-    /// <response code="200">Game ended.</response>
-    /// <response code="403">Caller is not the host.</response>
-    /// <response code="404">Game not found.</response>
-    /// <response code="409">Game is not in InProgress state.</response>
-    [HttpPut("{id:guid}/end")]
-    [ProducesResponseType<GameDetailResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<GameDetailResponse>> End(Guid id, CancellationToken ct)
-        => Ok(await games.EndAsync(id, ct));
-
     /// <summary>Ends the current phase and advances to the next phase or player turn.</summary>
     /// <response code="200">Phase updated.</response>
     /// <response code="403">Caller is not part of the game.</response>
@@ -78,7 +66,7 @@ public sealed class GamesController(GameService games) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<GameDetailResponse>> SetPhase(Guid id, [FromBody] SetPhaseRequest request, CancellationToken ct)
-        => Ok(await games.CompletePhaseAsync(id, request, ct));
+        => Ok(await turns.CompletePhaseAsync(id, request, ct));
 
     /// <summary>Moves troops along a connected path during Fortify and ends the turn.</summary>
     /// <response code="200">Troops moved and the next player's Deployment phase started.</response>
@@ -91,29 +79,5 @@ public sealed class GamesController(GameService games) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<GameDetailResponse>> Fortify(Guid id, [FromBody] FortifyRequest request, CancellationToken ct)
-        => Ok(await games.FortifyAsync(id, request, ct));
-
-    /// <summary>Returns the settings for a game.</summary>
-    /// <response code="200">Settings returned.</response>
-    /// <response code="404">Game or settings not found.</response>
-    [HttpGet("{id:guid}/settings")]
-    [ProducesResponseType<GameSettingResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<GameSettingResponse>> GetSettings(Guid id, CancellationToken ct)
-        => Ok(await games.GetSettingsAsync(id, ct));
-
-    /// <summary>Updates game settings. Only allowed for the host while in Lobby state.</summary>
-    /// <response code="200">Settings updated.</response>
-    /// <response code="400">Invalid settings.</response>
-    /// <response code="403">Caller is not the host.</response>
-    /// <response code="404">Game not found.</response>
-    /// <response code="409">Game has already started.</response>
-    [HttpPut("{id:guid}/settings")]
-    [ProducesResponseType<GameSettingResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<GameSettingResponse>> UpdateSettings(Guid id, [FromBody] UpdateGameSettingRequest request, CancellationToken ct)
-        => Ok(await games.UpdateSettingsAsync(id, request, ct));
+        => Ok(await turns.FortifyAsync(id, request, ct));
 }

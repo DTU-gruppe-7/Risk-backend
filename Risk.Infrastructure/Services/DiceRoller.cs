@@ -13,7 +13,7 @@ public class DiceRoller : IDiceRoller
         var results = new int[count];
         for (int i = 0; i < count; i++)
         {
-            // Returnerer heltal fra 1 til 6 uden bias (7 er eksklusiv)
+            // Returns integers from 1 to 6 without bias (7 is exclusive)
             results[i] = RandomNumberGenerator.GetInt32(1, 7);
         }
 

@@ -3,13 +3,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Risk.Api.Controllers;
 
-/// <summary>Simpelt endpoint til at verificere at API og typegenerering virker.</summary>
+/// <summary>A simple endpoint to check that the API and type generation work.</summary>
 [ApiController]
 [AllowAnonymous]
 [Route("api/[controller]")]
 public sealed class PingController : ControllerBase
 {
-    /// <summary>Returnerer servertid og status.</summary>
+    /// <summary>Returns the server time and status.</summary>
     [HttpGet]
     [ProducesResponseType<PingResponse>(StatusCodes.Status200OK)]
     public ActionResult<PingResponse> Get()

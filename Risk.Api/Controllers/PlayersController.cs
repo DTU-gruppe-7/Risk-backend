@@ -4,21 +4,12 @@ using Risk.Application.Players;
 
 namespace Risk.Api.Controllers;
 
-/// <summary>Manages players within a game (joining, leaving, game actions).</summary>
+/// <summary>Joining and leaving a game in the lobby.</summary>
 [ApiController]
 [Route("api/games/{gameId:guid}/players")]
 [Authorize]
 public sealed class PlayersController(PlayerService players) : ControllerBase
 {
-    /// <summary>Lists all players in a game.</summary>
-    /// <response code="200">Player list returned.</response>
-    /// <response code="404">Game not found.</response>
-    [HttpGet]
-    [ProducesResponseType<IEnumerable<PlayerDetailResponse>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IEnumerable<PlayerDetailResponse>>> GetAll(Guid gameId, CancellationToken ct)
-        => Ok(await players.GetAllAsync(gameId, ct));
-
     /// <summary>Joins the game as the authenticated user. Only allowed in Lobby state.</summary>
     /// <response code="201">Player joined.</response>
     /// <response code="400">Invalid colour.</response>
@@ -32,17 +23,9 @@ public sealed class PlayersController(PlayerService players) : ControllerBase
     public async Task<ActionResult<PlayerDetailResponse>> Join(Guid gameId, [FromBody] JoinGameRequest request, CancellationToken ct)
     {
         var player = await players.JoinAsync(gameId, request, ct);
-        return CreatedAtAction(nameof(GetById), new { gameId, id = player.Id }, player);
+        // There is no endpoint for a single player, so the response has no Location header.
+        return StatusCode(StatusCodes.Status201Created, player);
     }
-
-    /// <summary>Returns a single player by ID.</summary>
-    /// <response code="200">Player returned.</response>
-    /// <response code="404">Player or game not found.</response>
-    [HttpGet("{id:guid}")]
-    [ProducesResponseType<PlayerDetailResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PlayerDetailResponse>> GetById(Guid gameId, Guid id, CancellationToken ct)
-        => Ok(await players.GetByIdAsync(gameId, id, ct));
 
     /// <summary>Removes the player from the game. Only allowed in Lobby state and by the player themselves.</summary>
     /// <response code="204">Player removed.</response>
@@ -59,17 +42,4 @@ public sealed class PlayersController(PlayerService players) : ControllerBase
         await players.LeaveAsync(gameId, id, ct);
         return NoContent();
     }
-
-    /// <summary>Administrative fallback for eliminating a player who owns no territories. Only the game host may call it.</summary>
-    /// <response code="200">Player eliminated.</response>
-    /// <response code="403">Caller is not the game host.</response>
-    /// <response code="404">Player not found.</response>
-    /// <response code="409">The player still owns territories or the game is not in progress.</response>
-    [HttpPut("{id:guid}/eliminate")]
-    [ProducesResponseType<PlayerDetailResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<PlayerDetailResponse>> Eliminate(Guid gameId, Guid id, CancellationToken ct)
-        => Ok(await players.EliminateAsync(gameId, id, ct));
-
 }

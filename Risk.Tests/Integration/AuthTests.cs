@@ -12,8 +12,8 @@ namespace Risk.Tests.Integration;
 public sealed class AuthTests(ApiFixture api)
 {
     [Theory]
-    [InlineData("violetmountainriverlamp")]    // kun små bogstaver
-    [InlineData("violet mountain river lamp")] // mellemrum er tilladt
+    [InlineData("violetmountainriverlamp")]    // lower case only
+    [InlineData("violet mountain river lamp")] // spaces are allowed
     public async Task Long_passwords_need_no_digits_capitals_or_symbols(string password)
     {
         var response = await TryRegisterAsync(password);
@@ -22,7 +22,7 @@ public sealed class AuthTests(ApiFixture api)
     }
 
     [Theory]
-    [InlineData("Fourteen-Char1", "PasswordTooShort")]   // 14 tegn, opfylder de gamle regler
+    [InlineData("Fourteen-Char1", "PasswordTooShort")]   // 14 characters, meets the old rules
     [InlineData("password", "PasswordTooCommon")]
     public async Task Weak_passwords_are_rejected(string password, string errorCode)
     {
@@ -64,7 +64,7 @@ public sealed class AuthTests(ApiFixture api)
         for (var i = 0; i < 5; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(user.Http, user.Email, "Wrong-Password-123")).StatusCode);
 
-        // Låst: selv det rigtige password afvises, med samme svar som et forkert.
+        // Locked: even the right password is rejected, with the same answer as a wrong one.
         Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(user.Http, user.Email, ApiFixture.Password)).StatusCode);
     }
 

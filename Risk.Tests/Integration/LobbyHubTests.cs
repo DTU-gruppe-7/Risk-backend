@@ -72,8 +72,8 @@ public sealed class LobbyHubTests(ApiFixture api)
             $"/api/games/{gameId}/territories/{own.GetProperty("id").GetGuid()}/deploy", new { troops = 1 }))
             .EnsureSuccessStatusCode();
 
-        // Ending the game is a new state, so it is sent. Nothing for the move may come before it.
-        (await red.Http.PutAsync($"/api/games/{gameId}/end", null)).EnsureSuccessStatusCode();
+        // Winning the game is a new state, so it is sent. Nothing for the move may come before it.
+        await api.FinishGameAsync(gameId);
         using var timeout = new CancellationTokenSource(Timeout);
         var next = await changes.ReadAsync(timeout.Token);
         Assert.Equal(gameId, next.GetProperty("id").GetGuid());

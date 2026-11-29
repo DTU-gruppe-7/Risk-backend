@@ -3,11 +3,11 @@ name: CD
 on:
   push:
     branches: [develop, main]
-  # Nat-build af develop: samler Dependabot-opdateringer i ét deploy. Auto-mergede PR'er
-  # udløser ikke push-workflows (de merges med GITHUB_TOKEN), så de kommer også med her.
+  # Nightly build of develop: collects Dependabot updates into one deploy. Auto-merged PRs
+  # do not trigger push workflows (they are merged with GITHUB_TOKEN), so they are picked up here too.
   schedule:
-    - cron: '0 1 * * *'   # 03:00 dansk sommertid, 02:00 vintertid
-  # Manuelt deploy af develop, fx når en kritisk rettelse ikke skal vente til natten
+    - cron: '0 1 * * *'   # 03:00 Danish summer time, 02:00 winter time
+  # Manual deploy of develop, e.g. when a critical fix should not wait for the night
   workflow_dispatch:
 
 permissions:
@@ -15,18 +15,18 @@ permissions:
 
 concurrency:
   group: cd-${{ github.ref_name }}
-  cancel-in-progress: false   # afbryd aldrig en igangværende deploy
+  cancel-in-progress: false   # never cancel a deploy in progress
 
 env:
   REGISTRY: ghcr.io/dtu-gruppe-7
 
 jobs:
-  # ---------------- develop: byg, signér og deploy til dev ----------------
-  # push:              byg, medmindre commit'en kommer fra en Dependabot-PR
-  # schedule:          byg kun, hvis det nuværende tree ikke allerede er bygget
-  # workflow_dispatch: byg altid
+  # ---------------- develop: build, sign and deploy to dev ----------------
+  # push:              build, unless the commit comes from a Dependabot PR
+  # schedule:          build only if the current tree has not been built already
+  # workflow_dispatch: always build
   gate:
-    name: Skal der bygges?
+    name: Should we build?
     if: github.ref_name == 'develop'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -46,7 +46,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Afgør
+      - name: Decide
         id: decide
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,8 +54,8 @@ jobs:
         run: |
           case "$EVENT" in
             push)
-              # Commit→PR-koblingen oprettes asynkront efter et merge og kan
-              # mangle et øjeblik, så prøv igen før vi beslutter os
+              # The commit→PR link is created asynchronously after a merge and can
+              # be missing for a moment, so retry before deciding
               author=""
               for i in 1 2 3 4 5; do
                 if author=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].user.login // ""' 2>/dev/null) \
@@ -66,10 +66,10 @@ jobs:
                 sleep $((i * 5))
               done
               if [ "$author" = "dependabot[bot]" ]; then
-                echo "::notice::Dependabot-opdatering: deployes i nat-buildet eller ved manuel kørsel af CD"
+                echo "::notice::Dependabot update: deployed by the nightly build or a manual CD run"
                 build=false
               else
-                [ -z "$author" ] && echo "::warning::Kunne ikke slå PR op for $GITHUB_SHA; bygger for en sikkerheds skyld"
+                [ -z "$author" ] && echo "::warning::Could not look up the PR for $GITHUB_SHA; building to be safe"
                 build=true
               fi
               ;;
@@ -80,9 +80,9 @@ jobs:
                 tree=""
                 sleep 10
               done
-              [ -z "$tree" ] && echo "::warning::Kunne ikke slå tree op for $GITHUB_SHA; bygger for en sikkerheds skyld"
+              [ -z "$tree" ] && echo "::warning::Could not look up the tree for $GITHUB_SHA; building to be safe"
               if [ -n "$tree" ] && docker buildx imagetools inspect "$REGISTRY/risk-api:tree-$tree" >/dev/null 2>&1; then
-                echo "::notice::tree-$tree er allerede bygget, intet at deploye"
+                echo "::notice::tree-$tree is already built, nothing to deploy"
                 build=false
               else
                 build=true
@@ -95,7 +95,7 @@ jobs:
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Byg, signér og push
+    name: Build, sign and push
     needs: gate
     if: needs.gate.outputs.build == 'true'
     runs-on: ubuntu-latest
@@ -113,7 +113,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Find tree-hash
+      - name: Find tree hash
         id: tree
         run: echo "hash=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
@@ -125,7 +125,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
-      - name: Byg og push API
+      - name: Build and push API
         id: api
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -140,11 +140,11 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
-          # SBOM: en liste over alle pakker i imaget, gemt sammen med det i registryet.
-          # Generatoren er pinnet til digest ligesom resten. Den opdateres ikke af Dependabot.
+          # SBOM: a list of every package in the image, stored with it in the registry.
+          # The generator is pinned to a digest like everything else. It is not updated by Dependabot.
           attests: type=sbom,generator=docker/buildkit-syft-scanner:1.12.1@sha256:873a7458c3c8ac8e32c7b796c10e1600b07b963d2aa000a72a2d97aaaa2d6315
 
-      - name: Byg og push migrator
+      - name: Build and push migrator
         id: migrator
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -159,11 +159,11 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=migrator
           cache-to: type=gha,mode=max,scope=migrator
-          # SBOM: en liste over alle pakker i imaget, gemt sammen med det i registryet.
-          # Generatoren er pinnet til digest ligesom resten. Den opdateres ikke af Dependabot.
+          # SBOM: a list of every package in the image, stored with it in the registry.
+          # The generator is pinned to a digest like everything else. It is not updated by Dependabot.
           attests: type=sbom,generator=docker/buildkit-syft-scanner:1.12.1@sha256:873a7458c3c8ac8e32c7b796c10e1600b07b963d2aa000a72a2d97aaaa2d6315
 
-      - name: Signér images (keyless)
+      - name: Sign images (keyless)
         env:
           API: ${{ env.REGISTRY }}/risk-api@${{ steps.api.outputs.digest }}
           MIGRATOR: ${{ env.REGISTRY }}/risk-migrator@${{ steps.migrator.outputs.digest }}
@@ -183,7 +183,7 @@ jobs:
           push-to-registry: true
 
   deploy-dev:
-    name: Deploy til dev
+    name: Deploy to dev
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -202,9 +202,9 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes \
             "deploy@$HOST" "$DIGESTS"
 
-  # ---------------- main: promovér det testede image til prod ----------------
+  # ---------------- main: promote the tested image to prod ----------------
   resolve-prod:
-    name: Find testet image
+    name: Find tested image
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -224,7 +224,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Slå digests op via tree-hash
+      - name: Look up digests by tree hash
         id: digests
         run: |
           TREE=$(git rev-parse 'HEAD^{tree}')
@@ -232,7 +232,7 @@ jobs:
             ref="$REGISTRY/risk-$img:tree-$TREE"
             digest=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' 2>/dev/null | tr -d '"') || true
             if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
-              echo "::error::$ref findes ikke. Koden på main er ikke identisk med noget, der er bygget på develop. Send ændringen gennem develop."
+              echo "::error::$ref does not exist. The code on main is not identical to anything built on develop. Send the change through develop."
               exit 1
             fi
             echo "$img=$digest" >> "$GITHUB_OUTPUT"
@@ -240,7 +240,7 @@ jobs:
           done
 
   deploy-prod:
-    name: Deploy til prod
+    name: Deploy to prod
     needs: resolve-prod
     runs-on: ubuntu-latest
     timeout-minutes: 15

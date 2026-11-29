@@ -16,11 +16,11 @@ public static class BlizzardPlacement
     public static IReadOnlySet<string> Choose(MapGraph map, int count, int minPlayable, Random random)
     {
         if (count < 0)
-            throw new DomainValidationException("Blizzard count must be non-negative.");
+            throw new DomainValidationException("InvalidValue", "Blizzard count must be non-negative.");
         if (count == 0)
             return new HashSet<string>();
         if (map.TerritoryIds.Count - count < Math.Max(minPlayable, 1))
-            throw new BusinessRuleException("Too many blizzards: not enough territories would be left to play on.");
+            throw new BusinessRuleException("TooManyBlizzards", "Too many blizzards: not enough territories would be left to play on.");
 
         var candidates = map.TerritoryIds.ToArray();
         random.Shuffle(candidates);
@@ -55,7 +55,7 @@ public static class BlizzardPlacement
         }
 
         if (blizzards.Count < count)
-            throw new BusinessRuleException($"Could not place {count} blizzards without splitting the board.");
+            throw new BusinessRuleException("BlizzardsSplitBoard", $"Could not place {count} blizzards without splitting the board.");
 
         return blizzards;
     }

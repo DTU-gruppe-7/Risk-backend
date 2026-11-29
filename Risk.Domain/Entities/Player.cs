@@ -63,13 +63,11 @@ public sealed class Player
         ReinforcementTroops += Guard.Positive(troops, nameof(troops));
     }
 
-    internal void AddTradeInReinforcements(int troops) => AddReinforcements(troops);
-
     internal void PlaceTroops(int troops)
     {
         Guard.Positive(troops, nameof(troops));
         if (troops > ReinforcementTroops)
-            throw new BusinessRuleException("Cannot place more troops than the player has in reserve.");
+            throw new BusinessRuleException("NotEnoughReserve", "Cannot place more troops than the player has in reserve.");
 
         ReinforcementTroops -= troops;
     }

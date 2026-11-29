@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace Risk.Infrastructure.Identity;
 
 /// <summary>
-/// Nulstillingslinks har deres egen provider, så de kan udløbe efter 1 time, mens bekræftelseslinks
-/// (standard-provideren) virker i 24 timer. Et nulstillingslink giver mere adgang end et bekræftelseslink.
+/// Reset links have their own provider, so they can expire after 1 hour, while confirmation links
+/// (the default provider) work for 24 hours. A reset link gives more access than a confirmation link.
 /// </summary>
 public sealed class PasswordResetTokenProvider(
     IDataProtectionProvider dataProtectionProvider,

@@ -1,8 +1,8 @@
 namespace Risk.Infrastructure.Email;
 
 /// <summary>
-/// Sektionen "Email". I drift: Provider=Brevo og API-nøglen som secret-filen Email__Brevo__ApiKey.
-/// Lokalt: Provider=Smtp mod Mailpit (se docker-compose.yml).
+/// The "Email" section. In production: Provider=Brevo and the API key as the secret file Email__Brevo__ApiKey.
+/// Locally: Provider=Smtp against Mailpit (see docker-compose.yml).
 /// </summary>
 public sealed class EmailOptions
 {
@@ -10,18 +10,18 @@ public sealed class EmailOptions
     public const string BrevoProvider = "Brevo";
     public const string SmtpProvider = "Smtp";
 
-    /// <summary><see cref="BrevoProvider"/> eller <see cref="SmtpProvider"/>.</summary>
+    /// <summary><see cref="BrevoProvider"/> or <see cref="SmtpProvider"/>.</summary>
     public string Provider { get; set; } = "";
 
-    /// <summary>Afsenderen. Hos Brevo skal adressen være verificeret som afsender.</summary>
+    /// <summary>The sender. At Brevo the address must be verified as a sender.</summary>
     public string FromAddress { get; set; } = "";
 
     public string FromName { get; set; } = "Risk";
 
-    /// <summary>Frontendens adresse, som linkene i mailene peger på, fx https://risk.example eller http://localhost:5173.</summary>
+    /// <summary>The frontend's address, which the links in the mails point to, e.g. https://risk.example or http://localhost:5173.</summary>
     public string PublicUrl { get; set; } = "";
 
-    /// <summary>Mindste tid mellem to mails af samme slags til samme adresse.</summary>
+    /// <summary>The shortest time between two mails of the same kind to the same address.</summary>
     public int CooldownSeconds { get; set; } = 60;
 
     public BrevoOptions Brevo { get; set; } = new();
@@ -39,17 +39,17 @@ public sealed class EmailOptions
         public int Port { get; set; } = 1025;
     }
 
-    /// <summary>Fejlbeskeden for den første ugyldige værdi, eller null. Kører ved opstart.</summary>
+    /// <summary>The error message for the first invalid value, or null. Runs at startup.</summary>
     public string? Problem()
     {
         if (Provider is not (BrevoProvider or SmtpProvider))
-            return $"Email:Provider skal være '{BrevoProvider}' eller '{SmtpProvider}', men er '{Provider}'.";
+            return $"Email:Provider must be '{BrevoProvider}' or '{SmtpProvider}', but is '{Provider}'.";
         if (string.IsNullOrWhiteSpace(FromAddress))
-            return "Email:FromAddress mangler.";
+            return "Email:FromAddress is missing.";
         if (!Uri.TryCreate(PublicUrl, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
-            return "Email:PublicUrl skal være en absolut http(s)-adresse.";
+            return "Email:PublicUrl must be an absolute http(s) address.";
         if (Provider == BrevoProvider && string.IsNullOrWhiteSpace(Brevo.ApiKey))
-            return "Email:Brevo:ApiKey mangler.";
+            return "Email:Brevo:ApiKey is missing.";
         return null;
     }
 }

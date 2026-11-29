@@ -3,8 +3,8 @@ using Risk.Infrastructure.Email;
 namespace Risk.Api.BackgroundServices;
 
 /// <summary>
-/// Tømmer <see cref="EmailQueue"/> og afleverer mailene til udbyderen. Fejler en mail, prøves den
-/// igen et par gange. Loggen nævner aldrig modtagerens adresse.
+/// Empties the <see cref="EmailQueue"/> and hands the mails to the provider. If a mail fails, it is
+/// retried a few times. The log never mentions the recipient's address.
 /// </summary>
 public sealed class EmailDispatcher(
     EmailQueue queue,
@@ -43,7 +43,7 @@ public sealed class EmailDispatcher(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // Lukker ned.
+            // Shutting down.
         }
     }
 }

@@ -5,7 +5,7 @@
     <ProjectReference Include="..\Risk.Domain\Risk.Domain.csproj" />
   </ItemGroup>
 
-  <!-- Identitys token-providere (AddDefaultTokenProviders) og IHttpClientFactory ligger i ASP.NET Core's shared framework. -->
+  <!-- Identity's token providers (AddDefaultTokenProviders) and IHttpClientFactory live in ASP.NET Core's shared framework. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

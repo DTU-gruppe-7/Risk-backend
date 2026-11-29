@@ -1,5 +1,6 @@
-using Risk.Application.Services;
+using Risk.Application.Gameplay;
 using Risk.Domain.Entities;
+using Risk.Domain.Exceptions;
 using Risk.Domain.Map;
 using Risk.Tests.Domain;
 
@@ -88,5 +89,31 @@ public class MissionVictoryTests
 
         Assert.Equal(GameState.Finished, s.Game.State);
         Assert.Equal(s.Red.Id, s.Game.WinnerId);
+    }
+
+    [Fact]
+    public void A_mission_from_another_game_cannot_win_this_one()
+    {
+        var s = Create();
+        var foreign = new MissionCard(Guid.NewGuid(), "Eliminate blue", "Eliminate blue.",
+            MissionObjectiveType.EliminatePlayer, targetPlayerId: s.Blue.Id);
+        foreign.AssignToPlayer(s.Red.Id);
+
+        Assert.Throws<BusinessRuleException>(() => s.Game.WinByMission(foreign, Map));
+        Assert.Equal(GameState.InProgress, s.Game.State);
+        Assert.False(foreign.IsCompleted);
+    }
+
+    [Fact]
+    public void A_mission_cannot_win_a_game_played_without_missions()
+    {
+        var game = new Game(Guid.NewGuid());
+        var red = game.AddPlayer(Guid.NewGuid(), "red");
+        game.AddPlayer(Guid.NewGuid(), "blue");
+        game.StartInJoinOrder(Map);
+        var mission = new MissionCard(game.Id, "Conquer all", "Conquer all.");
+        mission.AssignToPlayer(red.Id);
+
+        Assert.Throws<BusinessRuleException>(() => game.WinByMission(mission, Map));
     }
 }

@@ -5,9 +5,9 @@ using Risk.Application.Interfaces;
 namespace Risk.Infrastructure.Email;
 
 /// <summary>
-/// <see cref="IEmailSender"/> lægger kun mailen i en kø i hukommelsen. En baggrundsservice i API'et
-/// tømmer den. Derfor venter et request aldrig på Brevo, og svartiden afslører ikke, om der blev sendt
-/// en mail. En mail i køen går tabt, hvis API'et genstarter. Brugeren kan bede om en ny.
+/// <see cref="IEmailSender"/> only puts the mail in an in-memory queue. A background service in the API
+/// empties it. So a request never waits for Brevo, and the response time does not reveal whether a mail
+/// was sent. A mail in the queue is lost if the API restarts. The user can ask for a new one.
 /// </summary>
 public sealed class EmailQueue(ILogger<EmailQueue> logger) : IEmailSender
 {

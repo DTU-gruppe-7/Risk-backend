@@ -27,7 +27,7 @@ public sealed class FogOfWar(ICurrentUser currentUser, IMapRepository mapReposit
             return null;
 
         var viewer = ViewerPlayerId(game)
-                     ?? throw new ForbiddenException("You are not a player in this game.");
+                     ?? throw new ForbiddenException("NotAPlayer", "You are not a player in this game.");
         var graph = await mapRepository.GetGraphAsync(cancellationToken);
         return VisibleTerritoriesFor(game, graph, viewer);
     }
@@ -76,6 +76,6 @@ public sealed class FogOfWar(ICurrentUser currentUser, IMapRepository mapReposit
     public void EnsureTargetVisible(Game game, MapGraph graph, Guid playerId, Territory target)
     {
         if (IsActive(game) && !game.BoardOn(graph).VisibleTo(playerId).Contains(target.Identifier))
-            throw new BusinessRuleException("The target territory is hidden by fog of war.");
+            throw new BusinessRuleException("TargetHidden", "The target territory is hidden by fog of war.");
     }
 }

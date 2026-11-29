@@ -1,4 +1,4 @@
-// Røgtest: én bruger, én gang. Tjekker at kæden virker, før vi lægger belastning på.
+// Smoke test: one user, once. Checks that the chain works before we put load on it.
 //   k6 run loadtest/smoke.js
 import http from 'k6/http'
 import { check, fail } from 'k6'

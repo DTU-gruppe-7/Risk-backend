@@ -1,14 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Risk.Application.DTOs;
-using Risk.Application.Interfaces.Services;
+using Risk.Application.Gameplay;
 
 namespace Risk.Api.Controllers;
 
 [ApiController]
 [Route("api/games/{gameId:guid}/gameplay")]
 [Authorize]
-public sealed class GameplayController(IGameplayService gameplay) : ControllerBase
+public sealed class GameplayController(CombatService gameplay) : ControllerBase
 {
     [HttpPost("attack")]
     [ProducesResponseType<AttackResultDto>(StatusCodes.Status200OK)]
@@ -21,7 +20,6 @@ public sealed class GameplayController(IGameplayService gameplay) : ControllerBa
     {
         var result = await gameplay.AttackAsync(new AttackDto(
             gameId,
-            Guid.Empty,
             request.FromTerritoryId,
             request.ToTerritoryId,
             request.AttackingTroopsCount,
@@ -40,7 +38,6 @@ public sealed class GameplayController(IGameplayService gameplay) : ControllerBa
     {
         var result = await gameplay.BlitzAttackAsync(new BlitzAttackDto(
             gameId,
-            Guid.Empty,
             request.FromTerritoryId,
             request.ToTerritoryId,
             request.MovingTroopsCount), ct);
@@ -61,12 +58,10 @@ public sealed class GameplayController(IGameplayService gameplay) : ControllerBa
     /// <param name="ToTerritoryId">The defending territory (territory state id).</param>
     /// <param name="AttackingTroopsCount">How many dice the attacker rolls: 1–3, leaving one troop behind.</param>
     /// <param name="MovingTroopsCount">Troops to move in if the territory is conquered; null leaves the conquest pending.</param>
-    /// <param name="DefendingTroopsCount">Ignored: the server always rolls as many dice as the defender may. Will be removed.</param>
     public sealed record AttackRequest(
         Guid FromTerritoryId,
         Guid ToTerritoryId,
         int AttackingTroopsCount,
-        [property: Obsolete("Ignored. The server decides the defender's dice.")] int? DefendingTroopsCount = null,
         int? MovingTroopsCount = null);
 
     public sealed record BlitzRequest(

@@ -1,9 +1,9 @@
 <Project>
   <PropertyGroup>
-    <!-- Lås hele pakkegrafen, også transitive pakker, i packages.lock.json pr. projekt (L7). -->
+    <!-- Lock the whole package graph, transitive packages too, in packages.lock.json per project (L7). -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <!-- Migrator-bundlen restores til linux-x64 i Dockerfilen. Uden denne linje kender lockfilen
-         ikke de pakker, der afhænger af runtimen, og en låst restore fejler. -->
+    <!-- The migrator bundle is restored for linux-x64 in the Dockerfile. Without this line the lock file
+         does not know the runtime-specific packages, and a locked restore fails. -->
     <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
   </PropertyGroup>
 </Project>

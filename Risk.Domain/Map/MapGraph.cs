@@ -24,13 +24,13 @@ public sealed class MapGraph
         foreach (var (territory, continent) in _continentOf)
         {
             if (!_continents.ContainsKey(continent))
-                throw new DomainValidationException($"Territory '{territory}' references unknown continent '{continent}'.");
+                throw new DomainValidationException("InvalidMapData", $"Territory '{territory}' references unknown continent '{continent}'.");
         }
 
         foreach (var border in borders)
         {
             if (!_neighbors.ContainsKey(border.TerritoryId) || !_neighbors.ContainsKey(border.NeighborId))
-                throw new DomainValidationException($"Border '{border.TerritoryId}' → '{border.NeighborId}' references an unknown territory.");
+                throw new DomainValidationException("InvalidMapData", $"Border '{border.TerritoryId}' → '{border.NeighborId}' references an unknown territory.");
 
             // Borders are logically bidirectional, whatever the data says.
             _neighbors[border.TerritoryId].Add(border.NeighborId);
@@ -50,12 +50,12 @@ public sealed class MapGraph
     public IReadOnlySet<string> NeighborsOf(string territoryId) =>
         _neighbors.TryGetValue(territoryId, out var neighbors)
             ? neighbors
-            : throw new DomainValidationException($"Unknown territory '{territoryId}'.");
+            : throw new DomainValidationException("InvalidMapData", $"Unknown territory '{territoryId}'.");
 
     public string ContinentOf(string territoryId) =>
         _continentOf.TryGetValue(territoryId, out var continent)
             ? continent
-            : throw new DomainValidationException($"Unknown territory '{territoryId}'.");
+            : throw new DomainValidationException("InvalidMapData", $"Unknown territory '{territoryId}'.");
 
     public IEnumerable<string> TerritoriesIn(string continentId) =>
         TerritoryIds.Where(id => _continentOf[id] == continentId);

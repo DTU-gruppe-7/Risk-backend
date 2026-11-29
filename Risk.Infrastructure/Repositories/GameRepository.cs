@@ -11,9 +11,6 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
     private IQueryable<Game> WithSettingsAndPlayers =>
         _dbSet.Include(g => g.Settings).Include(g => g.Players).ThenInclude(p => p.User);
 
-    public override Task<Game?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        GetAsync(id, cancellationToken);
-
     public Task<Game?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
         WithSettingsAndPlayers.FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
 
@@ -45,9 +42,6 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
 
     private static IQueryable<Game> InStates(IQueryable<Game> query, IReadOnlyCollection<GameState> states) =>
         states.Count == 0 ? query : query.Where(g => states.Contains(g.State));
-
-    public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default) =>
-        _dbSet.AnyAsync(g => g.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default) =>
         await _dbSet

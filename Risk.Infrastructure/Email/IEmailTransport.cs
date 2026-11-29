@@ -2,7 +2,7 @@ using Risk.Application.Interfaces;
 
 namespace Risk.Infrastructure.Email;
 
-/// <summary>Leverer én mail til udbyderen. Kaldes kun af baggrundsservicen, der tømmer <see cref="EmailQueue"/>.</summary>
+/// <summary>Delivers one mail to the provider. Only called by the background service that empties <see cref="EmailQueue"/>.</summary>
 public interface IEmailTransport
 {
     Task SendAsync(EmailMessage message, CancellationToken cancellationToken);

@@ -6,7 +6,7 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # EF Core-pakker og dotnet-ef-værktøjet skal altid have samme version
+      # EF Core packages and the dotnet-ef tool must always have the same version
       efcore:
         patterns: ["Microsoft.EntityFrameworkCore*", "Npgsql.EntityFrameworkCore*", "dotnet-ef"]
       aspnetcore:
@@ -14,11 +14,11 @@ updates:
       tests:
         patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "coverlet*", "Testcontainers*"]
     ignore:
-      # Microsoft.AspNetCore.OpenApi 10 kræver Microsoft.OpenApi 2.x
+      # Microsoft.AspNetCore.OpenApi 10 requires Microsoft.OpenApi 2.x
       - dependency-name: "Microsoft.OpenApi"
         update-types: ["version-update:semver-major"]
-      # Projektet kører .NET 10: major-versioner af disse pakker følger .NET (11.x kræver .NET 11).
-      # Opgraderes samlet sammen med TargetFramework, ikke af Dependabot.
+      # The project runs .NET 10: major versions of these packages follow .NET (11.x requires .NET 11).
+      # They are upgraded together with TargetFramework, not by Dependabot.
       - dependency-name: "Microsoft.AspNetCore*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions*"
@@ -33,7 +33,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     target-branch: develop
-    # Dagligt: base-images genbygges med sikkerhedsrettelser, og Trivy i CI fejler på dem
+    # Daily: base images are rebuilt with security fixes, and Trivy in CI fails on them
     schedule:
       interval: daily
 
@@ -43,6 +43,6 @@ updates:
     schedule:
       interval: weekly
     groups:
-      # init og analyze skal have samme version, ellers fejler CodeQL-jobbene
+      # init and analyze must have the same version, otherwise the CodeQL jobs fail
       codeql:
         patterns: ["github/codeql-action*"]

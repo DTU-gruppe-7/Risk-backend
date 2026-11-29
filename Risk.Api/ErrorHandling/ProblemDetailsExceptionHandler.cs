@@ -16,21 +16,19 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
     {
         var problem = exception switch
         {
-            ValidationFailedException e => new ValidationProblemDetails(e.Errors.ToDictionary())
+            ValidationFailedException e => WithCode(new ValidationProblemDetails(e.Errors.ToDictionary())
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = e.Message,
-            },
-            DomainValidationException e => Problem(StatusCodes.Status400BadRequest, "Invalid input.", e.Message),
-            BusinessRuleException e => Problem(StatusCodes.Status409Conflict, "The action is not allowed right now.", e.Message),
-            ConcurrencyConflictException e => Problem(StatusCodes.Status409Conflict, "Concurrent update.", e.Message),
-            NotFoundException e => Problem(StatusCodes.Status404NotFound, "Not found.", e.Message),
-            ForbiddenException e => Problem(StatusCodes.Status403Forbidden, "Forbidden.", e.Message),
-            AuthenticationFailedException e => Problem(StatusCodes.Status401Unauthorized, "Unauthorized.", e.Message),
-            EmailNotConfirmedException e => Problem(StatusCodes.Status403Forbidden, "Email not confirmed.", e.Message,
-                EmailNotConfirmedException.Code),
-            InvalidTokenException e => Problem(StatusCodes.Status400BadRequest, "Invalid link.", e.Message,
-                InvalidTokenException.Code),
+            }, e.Code),
+            DomainValidationException e => Problem(StatusCodes.Status400BadRequest, "Invalid input.", e.Message, e.Code),
+            BusinessRuleException e => Problem(StatusCodes.Status409Conflict, "The action is not allowed right now.", e.Message, e.Code),
+            ConcurrencyConflictException e => Problem(StatusCodes.Status409Conflict, "Concurrent update.", e.Message, e.Code),
+            NotFoundException e => Problem(StatusCodes.Status404NotFound, "Not found.", e.Message, e.Code),
+            ForbiddenException e => Problem(StatusCodes.Status403Forbidden, "Forbidden.", e.Message, e.Code),
+            AuthenticationFailedException e => Problem(StatusCodes.Status401Unauthorized, "Unauthorized.", e.Message, e.Code),
+            EmailNotConfirmedException e => Problem(StatusCodes.Status403Forbidden, "Email not confirmed.", e.Message, e.Code),
+            InvalidTokenException e => Problem(StatusCodes.Status400BadRequest, "Invalid link.", e.Message, e.Code),
             _ => null,
         };
 
@@ -46,12 +44,13 @@ public sealed class ProblemDetailsExceptionHandler(IProblemDetailsService proble
         });
     }
 
-    // "code" lets the frontend tell errors with the same status apart without parsing the English text.
-    private static ProblemDetails Problem(int status, string title, string detail, string? code = null)
+    private static ProblemDetails Problem(int status, string title, string detail, string code) =>
+        WithCode(new ProblemDetails { Status = status, Title = title, Detail = detail }, code);
+
+    // "code" names the broken rule, so the frontend shows its own (Danish) text without parsing the English one.
+    private static ProblemDetails WithCode(ProblemDetails problem, string code)
     {
-        var problem = new ProblemDetails { Status = status, Title = title, Detail = detail };
-        if (code is not null)
-            problem.Extensions["code"] = code;
+        problem.Extensions["code"] = code;
         return problem;
     }
 }

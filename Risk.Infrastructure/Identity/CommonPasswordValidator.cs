@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Identity;
 namespace Risk.Infrastructure.Identity;
 
 /// <summary>
-/// Afviser almindelige passwords og passwords, der indeholder brugerens email (NIST SP 800-63B).
-/// Listen er indlejret i assembly'en, så registrering ikke afhænger af netværk.
+/// Rejects common passwords and passwords that contain the user's email (NIST SP 800-63B).
+/// The list is embedded in the assembly, so registration does not depend on the network.
 /// </summary>
 public sealed class CommonPasswordValidator : IPasswordValidator<ApplicationUser>
 {
@@ -12,7 +12,7 @@ public sealed class CommonPasswordValidator : IPasswordValidator<ApplicationUser
 
     public Task<IdentityResult> ValidateAsync(UserManager<ApplicationUser> manager, ApplicationUser user, string? password)
     {
-        // Tomme passwords afvises af Identitys egen længdevalidator.
+        // Empty passwords are rejected by Identity's own length validator.
         if (string.IsNullOrEmpty(password))
             return Task.FromResult(IdentityResult.Success);
 

@@ -1,8 +1,8 @@
-﻿# Git og versionsstyring
+﻿# Git and version control
 **/.git
 **/.gitignore
 
-# Hemmeligheder, nøgler og lokale indstillinger
+# Secrets, keys and local settings
 **/.env
 **/.env.*
 !**/.env.example
@@ -14,7 +14,7 @@
 **/*.key
 **/devcert.pem
 
-# Build output og midlertidige filer
+# Build output and temporary files
 **/bin/
 **/obj/
 **/out/
@@ -23,13 +23,13 @@
 **/[Dd]ebug/
 **/[Rr]elease/
 
-# Test resultater og dækning
+# Test results and coverage
 **/TestResults/
 **/coverage/
 **/*.trx
 **/*.coverage
 
-# IDE og editor filer
+# IDE and editor files
 **/.idea/
 **/.vs/
 **/.vscode/
@@ -42,7 +42,7 @@
 **/.DS_Store
 **/Thumbs.db
 
-# Ikke nødvendigt i imaget
+# Not needed in the image
 **/Risk.Tests/
 **/openapi.json
 **/Dockerfile*

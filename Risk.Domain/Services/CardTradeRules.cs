@@ -51,6 +51,36 @@ public static class CardTradeRules
         return hasWild || threeOfAKind || oneOfEach;
     }
 
+    /// <summary>Three different, unused cards, all in the player's hand.</summary>
+    public static bool IsOwnUnusedSet(Guid playerId, IReadOnlyList<BonusCard> cards) =>
+        cards.Count == CardsPerTrade &&
+        cards.Select(card => card.Id).Distinct().Count() == cards.Count &&
+        cards.All(card => card.PlayerId == playerId && !card.Used);
+
+    /// <summary>
+    /// What trading <paramref name="cards"/> gives, or null when they are not a set the player can trade
+    /// (<see cref="IsOwnUnusedSet"/> and <see cref="IsValidSet"/>).
+    /// </summary>
+    /// <param name="setsTraded">Sets traded in the game so far (Progressive only).</param>
+    /// <param name="territoryBonusAvailable">False once the player has had the territory bonus this turn.</param>
+    public static CardTradeResult? Evaluate(
+        Guid playerId,
+        IReadOnlyList<BonusCard> cards,
+        CardTradeMode mode,
+        int setsTraded,
+        IEnumerable<Territory> territories,
+        bool territoryBonusAvailable)
+    {
+        if (!IsOwnUnusedSet(playerId, cards) || !IsValidSet(cards))
+            return null;
+
+        var bonusTerritory = territoryBonusAvailable ? TerritoryBonusTarget(cards, territories, playerId) : null;
+        return new CardTradeResult(
+            SetValue(mode, cards, setsTraded),
+            bonusTerritory?.Id,
+            bonusTerritory is null ? 0 : TerritoryBonusTroops);
+    }
+
     /// <summary>
     /// The territory that gets <see cref="TerritoryBonusTroops"/>: the one shown on the first card in
     /// <paramref name="cards"/> that <paramref name="playerId"/> owns, or null when they own none of them.

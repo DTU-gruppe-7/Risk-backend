@@ -19,7 +19,7 @@ env:
 
 jobs:
   build-test:
-    name: Build og test
+    name: Build and test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,31 +35,31 @@ jobs:
       - run: dotnet restore Risk.slnx --locked-mode
       - run: dotnet build Risk.slnx --no-restore -c Release
       
-      # Buildet laver openapi.json på ny (OpenApiGenerateDocumentsOnBuild). Er filen i repoet
-      # anderledes, har nogen ændret en DTO uden at committe kontrakten, og frontendens
-      # genererede typer ville være forkerte.
-      - name: Tjek at openapi.json er opdateret
+      # The build regenerates openapi.json (OpenApiGenerateDocumentsOnBuild). If the file in the repo
+      # differs, someone changed a DTO without committing the contract, and the frontend's
+      # generated types would be wrong.
+      - name: Check that openapi.json is up to date
         run: git diff --exit-code -- Risk.Api/openapi.json
 
-      # Testcontainers virker direkte på GitHubs Ubuntu-runners (Docker er installeret)
-      - name: Test med coverage
+      # Testcontainers works directly on GitHub's Ubuntu runners (Docker is installed)
+      - name: Test with coverage
         run: >
           dotnet test Risk.slnx --no-build -c Release
           --collect "XPlat Code Coverage" --settings coverage.runsettings
           --results-directory TestResults
 
-      - name: Coverage-rapport
+      - name: Coverage report
         run: |
           dotnet reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:MarkdownSummaryGithub
           cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Tjek for manglende migrationer
+      - name: Check for missing migrations
         run: >
           dotnet ef migrations has-pending-model-changes
           --project Risk.Infrastructure --startup-project Risk.Api
           --configuration Release --no-build
 
-      - name: Kodestil
+      - name: Code style
         run: dotnet format Risk.slnx --verify-no-changes --no-restore
 
   smoke-test:
@@ -70,7 +70,7 @@ jobs:
     env:
       CONN: Host=db;Port=5432;Database=risk;Username=ci;Password=ci;GSS Encryption Mode=Disable
       APP_CONN: Host=db;Port=5432;Database=risk;Username=risk_app;Password=ci-app;GSS Encryption Mode=Disable
-      # Samme hærdning som på serveren, så read-only-problemer fanges her
+      # The same hardening as on the server, so read-only problems are caught here
       HARDENING: --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,7 +79,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Byg migrator
+      - name: Build migrator
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -89,7 +89,7 @@ jobs:
           cache-from: type=gha,scope=migrator
           cache-to: type=gha,mode=max,scope=migrator
 
-      - name: Byg API
+      - name: Build API
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -99,7 +99,7 @@ jobs:
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
 
-      - name: Tjek image-egenskaber
+      - name: Check image properties
         run: |
           test "$(docker image inspect risk-api:ci --format '{{.Config.User}}')" = "1654"
           test "$(docker image inspect risk-migrator:ci --format '{{.Config.User}}')" = "1654"
@@ -113,17 +113,17 @@ jobs:
           for i in $(seq 1 30); do docker exec db pg_isready -U ci -d risk && exit 0; sleep 1; done
           exit 1
 
-      - name: Kør migrationer to gange (idempotens)
+      - name: Run migrations twice (idempotency)
         run: |
           for run in 1 2; do
             docker run --rm --network ci $HARDENING \
               -e DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp \
               -e ConnectionStrings__Default="$CONN" risk-migrator:ci
           done
-      - name: Giv API'ets databaserolle et password
+      - name: Give the API's database role a password
         run: docker exec db psql -U ci -d risk -v ON_ERROR_STOP=1 -c "ALTER ROLE risk_app PASSWORD 'ci-app'"
 
-      - name: Start API og vent på /readyz
+      - name: Start API and wait for /readyz
         run: |
           docker run -d --name api --network ci -p 8080:8080 $HARDENING \
             -e ASPNETCORE_ENVIRONMENT=Production \
@@ -136,13 +136,13 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://localhost:8080/readyz && exit 0; sleep 1; done
           exit 1
 
-      - name: Container-logs ved fejl
+      - name: Container logs on failure
         if: failure()
         run: |
           docker logs db  || true
           docker logs api || true
 
-      - name: Trivy-scan af API
+      - name: Trivy scan of API
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: risk-api:ci
@@ -150,7 +150,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
-      - name: Trivy-scan af migrator
+      - name: Trivy scan of migrator
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: risk-migrator:ci

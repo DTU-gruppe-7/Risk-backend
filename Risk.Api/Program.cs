@@ -25,12 +25,12 @@ using OpenTelemetry.Metrics;
 var builder = WebApplication.CreateBuilder(args);
 var isDesignTime = Assembly.GetEntryAssembly() != Assembly.GetExecutingAssembly();
 
-// I drift mountes secrets som filer i /run/secrets (Docker Compose secrets).
-// Filnavnet er nøglen: "Jwt__Key" bliver til Jwt:Key. Mappen findes ikke lokalt, så den er valgfri.
+// In production, secrets are mounted as files in /run/secrets (Docker Compose secrets).
+// The file name is the key: "Jwt__Key" becomes Jwt:Key. The folder does not exist locally, so it is optional.
 builder.Configuration.AddKeyPerFile("/run/secrets", optional: true);
 
-// Kun lokalt: samme .env som docker compose, så "dotnet run" og "dotnet ef" ikke kræver et setup-script.
-// Filen kommer ikke med i imaget (.dockerignore), så i containere sker der intet.
+// Local only: the same .env as docker compose, so "dotnet run" and "dotnet ef" need no setup script.
+// The file is not in the image (.dockerignore), so in containers nothing happens.
 if (builder.Environment.IsDevelopment())
 {
     var envFile = Path.Combine(builder.Environment.ContentRootPath, "..", ".env");
@@ -65,12 +65,12 @@ if (builder.Environment.IsDevelopment())
     }
 }
 
-// Samme JSON-regler for controllernes svar (MVC) og for OpenAPI-dokumentet. Generatoren læser
-// de generelle HTTP-indstillinger, ikke MVC's, så en converter kun på MVC gav et dokument, der
-// beskrev enums som tal, selvom API'et sendte strenge (opgave 19).
-// - Enums som strenge: "InProgress" i stedet for 1.
-// - Strict: tal skal være tal. Uden den accepterer .NET "5" som 5, og dokumentet beskriver
-//   alle heltal som "integer eller string", så frontendens typer bliver number | string.
+// The same JSON rules for the controllers' responses (MVC) and for the OpenAPI document. The generator reads
+// the general HTTP settings, not MVC's, so a converter only on MVC gave a document that
+// described enums as numbers, although the API sent strings (task 19).
+// - Enums as strings: "InProgress" instead of 1.
+// - Strict: numbers must be numbers. Without it .NET accepts "5" as 5, and the document describes
+//   every integer as "integer or string", so the frontend's types become number | string.
 static void ConfigureJson(JsonSerializerOptions options)
 {
     options.Converters.Add(new JsonStringEnumConverter());
@@ -82,8 +82,8 @@ builder.Services
     .AddJsonOptions(options => ConfigureJson(options.JsonSerializerOptions));
 builder.Services.ConfigureHttpJsonOptions(options => ConfigureJson(options.SerializerOptions));
 
-// XML-kommentarer over flere linjer får styresystemets linjeskift: \r\n på Windows og \n på Linux.
-// Uden dette afhænger openapi.json af, hvem der byggede den, og CI's tjek af filen fejler.
+// Multi-line XML comments get the operating system's line endings: \r\n on Windows and \n on Linux.
+// Without this, openapi.json depends on who built it, and CI's check of the file fails.
 builder.Services.AddOpenApi(options =>
     options.AddDocumentTransformer((document, _, _) =>
     {
@@ -104,7 +104,7 @@ if (!isDesignTime)
 {
     builder.Services.AddHostedService<TurnTimeoutWorker>();
     builder.Services.AddHostedService<EmailDispatcher>();
-    // Fejl ved opstart i stedet for ved første mail, fx en manglende API-nøgle i drift.
+    // Fail at startup instead of at the first mail, e.g. on a missing API key in production.
     builder.Services.AddOptions<EmailOptions>().ValidateOnStart();
 }
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -116,7 +116,7 @@ builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
 
-// Kun til lokal udvikling. I drift serveres frontend og API fra samme origin via Caddy.
+// Local development only. In production the frontend and API are served from the same origin via Caddy.
 builder.Services.AddCors(options =>
     options.AddPolicy("frontend", policy => policy
         .WithOrigins("http://localhost:5173")
@@ -124,7 +124,7 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod()
         .AllowCredentials()));
 
-// Bag Caddy: stol kun på X-Forwarded-* fra proxy-netværket (sættes i compose).
+// Behind Caddy: only trust X-Forwarded-* from the proxy network (set in compose).
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -133,12 +133,12 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(proxyNetwork));
 });
 
-// /healthz = processen kører, /readyz = processen kan nå databasen.
+// /healthz = the process is running, /readyz = the process can reach the database.
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 
-// Login og registrering: Højst N forsøg i minuttet pr. IP. Lockout pr. konto sker i Identity.
-// IP'en er klientens og ikke Caddy, fordi UseForwardedHeaders kører først.
+// Login and registration: at most N attempts per minute per IP. Lockout per account happens in Identity.
+// The IP is the client's and not Caddy's, because UseForwardedHeaders runs first.
 var authPermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitLimit", 10);
 builder.Services.AddRateLimiter(options =>
 {
@@ -174,24 +174,24 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
-// Metrics sendes med OTLP til Prometheus på serveren. Lokalt og i testene er OTEL_EXPORTER_OTLP_ENDPOINT
-// ikke sat, og så registreres intet. Adresse, protokol, servicenavn og miljø kommer fra OTEL_*-variablerne.
+// Metrics are sent with OTLP to Prometheus on the server. Locally and in the tests OTEL_EXPORTER_OTLP_ENDPOINT
+// is not set, and then nothing is registered. Address, protocol, service name and environment come from the OTEL_* variables.
 if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
 {
     builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
         .AddMeter(
-            "Microsoft.AspNetCore.Hosting",          // requests, svartider og statuskoder
-            "Microsoft.AspNetCore.Server.Kestrel",   // forbindelser
-            "Microsoft.AspNetCore.Http.Connections", // SignalR-forbindelser
-            "Microsoft.AspNetCore.RateLimiting",     // afviste forsøg på login og registrering
-            "System.Runtime",                        // hukommelse, GC og tråde
-            AuthMetrics.MeterName)                   // loginforsøg fordelt på resultat
+            "Microsoft.AspNetCore.Hosting",          // requests, response times and status codes
+            "Microsoft.AspNetCore.Server.Kestrel",   // connections
+            "Microsoft.AspNetCore.Http.Connections", // SignalR connections
+            "Microsoft.AspNetCore.RateLimiting",     // rejected login and registration attempts
+            "System.Runtime",                        // memory, GC and threads
+            AuthMetrics.MeterName)                   // login attempts by result
         .AddOtlpExporter());
 }
 
-// Både "dotnet build" (OpenAPI-generering), "dotnet ef" og migration bundles bygger
-// host'en uden at starte den. Kendetegnet er at entry-assembly er værktøjet, ikke API'et selv.
-// Samme JwtOptions som JwtTokenService bruger, så udstedelse og validering aldrig kan glide fra hinanden.
+// "dotnet build" (OpenAPI generation), "dotnet ef" and migration bundles all build
+// the host without starting it. The tell is that the entry assembly is the tool, not the API itself.
+// The same JwtOptions as JwtTokenService uses, so issuing and validation can never drift apart.
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 
 if (isDesignTime)
@@ -201,7 +201,7 @@ if (isDesignTime)
 }
 else
 {
-    // Fejl tidligt ved opstart i stedet for ved første login.
+    // Fail early at startup instead of at the first login.
     jwt.Validate();
 }
 
@@ -213,7 +213,7 @@ builder.Services
         options.Events = RealtimeEndpoints.ReadTokenFromQueryOnHubs();
     });
 
-// Deny by default: et endpoint uden [Authorize] eller [AllowAnonymous] kræver login.
+// Deny by default: an endpoint without [Authorize] or [AllowAnonymous] requires login.
 builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
@@ -226,8 +226,8 @@ app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi().AllowAnonymous();                 // dokumentet på /openapi/v1.json
-    app.MapScalarApiReference().AllowAnonymous();      // brugerfladen på /scalar/v1
+    app.MapOpenApi().AllowAnonymous();                 // the document at /openapi/v1.json
+    app.MapScalarApiReference().AllowAnonymous();      // the UI at /scalar/v1
     app.UseCors("frontend");
 }
 

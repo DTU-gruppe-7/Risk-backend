@@ -508,20 +508,18 @@ public class GameTests
     }
 
     [Fact]
-    public void Start_and_End_follow_the_state_machine()
+    public void A_game_can_only_be_started_once()
     {
         var game = new Game(Host);
         game.AddPlayer(Guid.NewGuid(), "red");
         game.AddPlayer(Guid.NewGuid(), "blue");
 
-        Assert.Throws<BusinessRuleException>(game.End);
         game.StartInJoinOrder(Map);
         Assert.Throws<BusinessRuleException>(() => game.Start(Map, new Random(1)));
-        game.End();
 
-        Assert.Equal(GameState.Finished, game.State);
+        Assert.Equal(GameState.InProgress, game.State);
         Assert.NotNull(game.StartedAt);
-        Assert.NotNull(game.EndedAt);
+        Assert.Null(game.EndedAt);
     }
 
     [Fact]
@@ -641,7 +639,7 @@ public class GameTests
         var (fromTroops, toTroops, version) = (from.TroopCount, to.TroopCount, game.Version);
 
         // 6 beats 5, 2 beats 1: each side loses one troop.
-        game.ApplyBattleLosses(from, to, BattleService.Fight([6, 1], [5, 2]));
+        game.ApplyBattleLosses(from, to, BattleRules.Fight([6, 1], [5, 2]));
 
         Assert.Equal(fromTroops - 1, from.TroopCount);
         Assert.Equal(toTroops - 1, to.TroopCount);
@@ -661,6 +659,6 @@ public class GameTests
         other.StartInJoinOrder(Map);
 
         Assert.Throws<BusinessRuleException>(() => game.ApplyBattleLosses(
-            game.Territories.First(), other.Territories.First(), BattleService.Fight([1], [6])));
+            game.Territories.First(), other.Territories.First(), BattleRules.Fight([1], [6])));
     }
 }

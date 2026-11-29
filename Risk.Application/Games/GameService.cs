@@ -2,13 +2,14 @@ using Risk.Application.Common;
 using Risk.Application.Exceptions;
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
-using Risk.Application.Services;
 using Risk.Domain.Entities;
-using Risk.Domain.Map;
 
 namespace Risk.Application.Games;
 
-/// <summary>Use cases for game sessions and their settings.</summary>
+/// <summary>
+/// Use cases for game sessions: listing, creating, settings, starting and ending them.
+/// The moves of a running game live in <see cref="Gameplay.TurnService"/> and <see cref="Gameplay.CombatService"/>.
+/// </summary>
 public sealed class GameService(
     IGameRepository games,
     IMapRepository map,
@@ -16,9 +17,8 @@ public sealed class GameService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     GameAccess access,
-    ForcedCardTradeGuard forcedCardTrade,
-    ConquestResolver conquestResolver,
-    FogOfWar fogOfWar)
+    FogOfWar fogOfWar,
+    GameResponses responses)
 {
     /// <param name="states">Only games in these states. All games when empty.</param>
     /// <param name="ct">Cancellation token.</param>
@@ -43,9 +43,9 @@ public sealed class GameService(
     {
         var game = await access.RequireGameWithDetailsAsync(id, ct);
         if (fogOfWar.IsActive(game) && !game.HasParticipant(currentUser.UserId))
-            throw new ForbiddenException("You are not part of this game.");
+            throw new ForbiddenException("NotInGame", "You are not part of this game.");
 
-        return await ToResponseAsync(game, ct);
+        return await responses.DetailAsync(game, ct);
     }
 
     /// <summary>Creates a new game. The caller becomes host, and joins it too if a color is given.</summary>
@@ -67,7 +67,7 @@ public sealed class GameService(
 
         games.Add(game);
         await unitOfWork.SaveChangesAsync(ct);
-        return await ToResponseAsync(game, ct);
+        return await responses.DetailAsync(game, ct);
     }
 
     /// <summary>Starts the game, lays out the board and places blizzards if the mode is on.</summary>
@@ -80,91 +80,6 @@ public sealed class GameService(
         await deckSetup.CreateAsync(game, mapTerritories, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
-        return await ToResponseAsync(game, ct);
+        return await responses.DetailAsync(game, ct);
     }
-
-    public Task<GameDetailResponse> EndAsync(Guid id, CancellationToken ct = default) =>
-        AsHostAsync(id, game => game.End(), ct);
-
-    public async Task<GameDetailResponse> CompletePhaseAsync(Guid id, SetPhaseRequest request, CancellationToken ct = default)
-    {
-        var game = await access.RequireParticipantWithDetailsAsync(id, ct);
-        var graph = await map.GetGraphAsync(ct);
-        var player = access.RequireCurrentPlayer(game);
-        await forcedCardTrade.EnsureCompletedAsync(game, player.Id, ct);
-
-        await AwardConquestCardIfTurnEndsAsync(game, player.Id, ct);
-        game.EndPhase(player.Id, request.Phase, graph, DateTimeOffset.UtcNow);
-
-        await unitOfWork.SaveChangesAsync(ct);
-        return await ToResponseAsync(game, ct);
-    }
-
-    public async Task<GameDetailResponse> FortifyAsync(Guid id, FortifyRequest request, CancellationToken ct = default)
-    {
-        var game = await access.RequireParticipantWithDetailsAsync(id, ct);
-        var graph = await map.GetGraphAsync(ct);
-        var player = access.RequireCurrentPlayer(game);
-        var from = game.Territories.FirstOrDefault(t => t.Id == request.FromTerritoryId)
-                   ?? throw new NotFoundException("Origin territory", request.FromTerritoryId);
-        var to = game.Territories.FirstOrDefault(t => t.Id == request.ToTerritoryId)
-                 ?? throw new NotFoundException("Destination territory", request.ToTerritoryId);
-
-        // Fortifying ends the turn.
-        await AwardConquestCardIfTurnEndsAsync(game, player.Id, ct);
-        game.Fortify(player.Id, from, to, request.Troops, graph, DateTimeOffset.UtcNow);
-        await unitOfWork.SaveChangesAsync(ct);
-        return await ToResponseAsync(game, ct);
-    }
-
-    /// <summary>
-    /// The card for conquering is handed out when the turn ends (official rule), which happens from the
-    /// Fortify phase. It must be given before the turn passes on, while the game still knows whether the
-    /// player conquered. Only for the player whose turn it is, so anyone else gets the usual errors from
-    /// the game. If the action then fails, nothing is saved.
-    /// </summary>
-    private async Task AwardConquestCardIfTurnEndsAsync(Game game, Guid playerId, CancellationToken ct)
-    {
-        if (game.CurrentPhase == GamePhase.Fortify && game.CurrentPlayerId == playerId)
-            await conquestResolver.AwardConquestCardAsync(game, playerId, ct);
-    }
-
-    public async Task<GameSettingResponse> GetSettingsAsync(Guid id, CancellationToken ct = default)
-    {
-        var game = await access.RequireGameAsync(id, ct);
-        var settings = game.Settings ?? throw new NotFoundException("Settings for game", id);
-        return GameSettingResponse.From(settings);
-    }
-
-    public async Task<GameSettingResponse> UpdateSettingsAsync(Guid id, UpdateGameSettingRequest request, CancellationToken ct = default)
-    {
-        var game = await access.RequireHostAsync(id, ct);
-        game.ConfigureSettings(request.MaxPlayers, request.TurnTimeLimit,
-            request.HasFogOfWar, request.HasMissions, request.BlizzardCount, request.VictoryMode,
-            request.CardTradeMode);
-
-        await unitOfWork.SaveChangesAsync(ct);
-        return GameSettingResponse.From(game.Settings!);
-    }
-
-    private async Task<GameDetailResponse> AsHostAsync(Guid id, Action<Game> change, CancellationToken ct) =>
-        await ApplyAsync(await access.RequireHostAsync(id, ct), change, ct);
-
-    private async Task<GameDetailResponse> AsParticipantAsync(Guid id, Action<Game> change, CancellationToken ct) =>
-        await ApplyAsync(await access.RequireParticipantAsync(id, ct), change, ct);
-
-    private async Task<GameDetailResponse> ApplyAsync(Game game, Action<Game> change, CancellationToken ct)
-    {
-        change(game);
-        await unitOfWork.SaveChangesAsync(ct);
-        return await ToResponseAsync(game, ct);
-    }
-
-    /// <summary>The game as the current user may see it under fog of war.</summary>
-    private async Task<GameDetailResponse> ToResponseAsync(Game game, CancellationToken ct) =>
-        GameDetailResponse.From(
-            game,
-            await fogOfWar.VisibleToCurrentUserAsync(game, ct),
-            await forcedCardTrade.CurrentPlayerHandSizeAsync(game, ct));
-
 }
