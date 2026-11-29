@@ -2,13 +2,14 @@ using Risk.Application.Cards;
 using Risk.Application.Common;
 using Risk.Application.Exceptions;
 using Risk.Application.Gameplay;
+using Risk.Application.Games;
 using Risk.Application.Interfaces.Repository;
 using Risk.Application.Interfaces.Services;
 using Risk.Application.Territories;
 using Risk.Domain.Entities;
 using Risk.Domain.Map;
 
-namespace Risk.Application.Games;
+namespace Risk.Application.Realtime;
 
 /// <summary>
 /// Decides what each watcher of a game receives after a change. Without fog of war everyone
@@ -147,8 +148,8 @@ public sealed class GameUpdatePublisher(
 }
 
 /// <summary>
-/// A bonus card that got a new owner in a saved change. Found by the unit of work, so no use case has to
-/// remember to report it.
+/// A bonus card that got a new owner in a saved change, from the card's <see cref="Domain.Events.BonusCardHandedOver"/>
+/// events (see <see cref="RealtimeChanges"/>), so no use case has to remember to report it.
 /// </summary>
 /// <param name="PreviousPlayerId">Who held the card before, or null when it came from the draw pile.</param>
 public sealed record CardHandover(BonusCard Card, Guid? PreviousPlayerId)

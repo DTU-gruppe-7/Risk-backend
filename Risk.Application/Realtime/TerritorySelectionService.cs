@@ -4,7 +4,7 @@ using Risk.Application.Interfaces.Repository;
 using Risk.Application.Interfaces.Services;
 using Risk.Domain.Entities;
 
-namespace Risk.Application.Games;
+namespace Risk.Application.Realtime;
 
 /// <summary>
 /// Relays the current player's territory selection to the other participants, live. The selection is

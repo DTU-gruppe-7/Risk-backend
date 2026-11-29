@@ -1,7 +1,8 @@
+using Risk.Application.Games;
 using Risk.Application.Interfaces.Repository;
 using Risk.Application.Interfaces.Services;
 
-namespace Risk.Application.Games;
+namespace Risk.Application.Realtime;
 
 /// <summary>
 /// Tells the lobby about games whose summary changed. Called by the unit of work only for changes

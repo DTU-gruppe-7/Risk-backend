@@ -2,6 +2,7 @@ using Risk.Application.Cards;
 using Risk.Application.Common;
 using Risk.Application.Gameplay;
 using Risk.Application.Games;
+using Risk.Application.Realtime;
 
 namespace Risk.Api.Realtime.Games;
 
