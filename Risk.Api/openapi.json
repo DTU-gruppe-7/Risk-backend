@@ -1072,7 +1072,7 @@
           {
             "name": "state",
             "in": "query",
-            "description": "Optional filter: Lobby | InProgress | Finished. Repeat it for several states.",
+            "description": "Optional filter: Lobby | InProgress | Concluding | Finished. Repeat it for several states.",
             "schema": {
               "type": "array",
               "items": {
@@ -1323,6 +1323,90 @@
           },
           "409": {
             "description": "Game is not in Lobby state.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/games/{id}/result-seen": {
+      "post": {
+        "tags": [
+          "Games"
+        ],
+        "summary": "The caller has seen the result of the won game. The game is finished once every player still\nin it has seen the result, or 24 hours after it was won. Calling it again changes nothing.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Noted. Nothing changes for a host who only watches."
+          },
+          "403": {
+            "description": "Caller is not part of the game.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Game not found.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The game has not been won.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2240,7 +2324,7 @@
           {
             "name": "state",
             "in": "query",
-            "description": "Optional filter: Lobby | InProgress | Finished. Repeat it for several states.",
+            "description": "Optional filter: Lobby | InProgress | Concluding | Finished. Repeat it for several states.",
             "schema": {
               "type": "array",
               "items": {
@@ -2973,6 +3057,7 @@
         "enum": [
           "Lobby",
           "InProgress",
+          "Concluding",
           "Finished"
         ]
       },
@@ -3338,7 +3423,8 @@
           "turnOrder",
           "reinforcementTroops",
           "isEliminated",
-          "mustTradeCards"
+          "mustTradeCards",
+          "hasSeenResult"
         ],
         "type": "object",
         "properties": {
@@ -3368,6 +3454,9 @@
             "type": "boolean"
           },
           "mustTradeCards": {
+            "type": "boolean"
+          },
+          "hasSeenResult": {
             "type": "boolean"
           }
         }

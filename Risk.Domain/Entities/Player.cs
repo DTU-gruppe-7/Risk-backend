@@ -27,6 +27,9 @@ public sealed class Player
     /// <summary>Turn order position (1-indexed).</summary>
     public int TurnOrder { get; private set; }
 
+    /// <summary>Whether the player has seen the result of the game once it was won (see <see cref="Game.AcknowledgeResult"/>).</summary>
+    public bool HasSeenResult { get; private set; } = false;
+
     public DateTimeOffset JoinedAt { get; private set; } = DateTimeOffset.UtcNow;
 
     // Navigation properties
@@ -75,5 +78,10 @@ public sealed class Player
     internal void Eliminate()
     {
         IsEliminated = true;
+    }
+
+    internal void MarkResultSeen()
+    {
+        HasSeenResult = true;
     }
 }

@@ -82,4 +82,18 @@ public sealed class GameService(
         await unitOfWork.SaveChangesAsync(ct);
         return await responses.DetailAsync(game, ct);
     }
+
+    /// <summary>
+    /// The current user has seen the result of the won game. Once every player still in the game
+    /// has, the game is finished. A host who only watches is not waited for, so nothing changes for them.
+    /// </summary>
+    public async Task AcknowledgeResultAsync(Guid id, CancellationToken ct = default)
+    {
+        var game = await access.RequireParticipantAsync(id, ct);
+        if (access.FindCurrentPlayer(game) is not { } player)
+            return;
+
+        game.AcknowledgeResult(player.Id);
+        await unitOfWork.SaveChangesAsync(ct);
+    }
 }

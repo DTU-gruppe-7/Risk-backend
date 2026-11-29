@@ -103,6 +103,7 @@ builder.Services.AddApplication();
 if (!isDesignTime)
 {
     builder.Services.AddHostedService<TurnTimeoutWorker>();
+    builder.Services.AddHostedService<GameConclusionWorker>();
     builder.Services.AddHostedService<EmailDispatcher>();
     // Fail at startup instead of at the first mail, e.g. on a missing API key in production.
     builder.Services.AddOptions<EmailOptions>().ValidateOnStart();

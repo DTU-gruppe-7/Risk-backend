@@ -91,10 +91,29 @@ public sealed class ConquestResolver(
         // Taking the whole board always wins, also with missions on and in the first round.
         if (game.ControlsAllTerritories(playerId))
         {
-            game.FinishWithWinner(playerId);
+            game.DeclareWinner(playerId);
             return;
         }
 
+        await TryWinByMissionAsync(game, playerId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks the mission of the player whose turn has just started. A mission can be fulfilled
+    /// before mission victory is allowed (the first round), and owning the territories does not
+    /// change without a conquest, so without this check the player would only win after conquering
+    /// yet another territory. Call it right after the turn has passed on.
+    /// </summary>
+    public async Task EvaluateMissionAtTurnStartAsync(Game game, CancellationToken cancellationToken = default)
+    {
+        if (game.State != GameState.InProgress || game.CurrentPlayerId is not { } playerId)
+            return;
+
+        await TryWinByMissionAsync(game, playerId, cancellationToken);
+    }
+
+    private async Task TryWinByMissionAsync(Game game, Guid playerId, CancellationToken cancellationToken)
+    {
         if (game.Settings?.HasMissions != true)
             return;
 

@@ -68,7 +68,7 @@ public class DomainEventTests
     {
         var game = StartedGame(out var red, out _);
 
-        game.FinishWithWinner(red.Id);
+        game.DeclareWinner(red.Id);
 
         Assert.Contains(new GameSummaryChanged(game.Id), game.TakeDomainEvents());
     }

@@ -20,4 +20,7 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetGamesByUserIdAsync(
         Guid userId, IReadOnlyCollection<GameState> states, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Won games (<see cref="GameState.Concluding"/>) that were won at or before the given time, with their players.</summary>
+    Task<IReadOnlyList<Game>> GetConcludingGamesWonBeforeAsync(DateTimeOffset wonBefore, CancellationToken cancellationToken = default);
 }

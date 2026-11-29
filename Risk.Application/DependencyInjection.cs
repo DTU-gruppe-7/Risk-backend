@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<BonusCardService>();
         services.AddScoped<MissionCardService>();
         services.AddScoped<TurnTimeoutService>();
+        services.AddScoped<GameConclusionService>();
         services.AddScoped<GameUpdatePublisher>();
         services.AddScoped<LobbyUpdatePublisher>();
         services.AddScoped<IDomainEventDispatcher, RealtimeEventDispatcher>();

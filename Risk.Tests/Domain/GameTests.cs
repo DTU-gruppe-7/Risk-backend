@@ -558,7 +558,7 @@ public class GameTests
     }
 
     [Fact]
-    public void FinishWithWinner_records_winner_and_blocks_further_actions()
+    public void DeclareWinner_records_winner_and_blocks_further_actions()
     {
         var game = new Game(Host);
         var winner = game.AddPlayer(Guid.NewGuid(), "red");
@@ -568,9 +568,9 @@ public class GameTests
         foreach (var territory in game.Territories.Where(t => t.OwnerId == opponent.Id).ToList())
             territory.TransferOwnership(winner.Id, 1);
 
-        game.FinishWithWinner(winner.Id);
+        game.DeclareWinner(winner.Id);
 
-        Assert.Equal(GameState.Finished, game.State);
+        Assert.Equal(GameState.Concluding, game.State);
         Assert.Equal(winner.Id, game.WinnerId);
         Assert.Throws<BusinessRuleException>(() =>
             game.DeployTroops(winner.Id, game.Territories.First(t => t.OwnerId == winner.Id), 1));
