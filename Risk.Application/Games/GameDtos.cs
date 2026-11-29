@@ -16,7 +16,7 @@ namespace Risk.Application.Games;
 /// <param name="BlizzardCount">Blizzard mode: territories made impassable at start. 0 = off, also if the game has no settings.</param>
 /// <param name="TurnTimeLimit">Per-turn time limit in seconds. 0 = unlimited, also if the game has no settings.</param>
 /// <param name="CreatedAt">When the game was created.</param>
-/// <param name="EndedAt">When the game ended, or null until it is finished.</param>
+/// <param name="EndedAt">When the game was won, or null until then. Also set while the game is Concluding.</param>
 /// <param name="Players">Players in the game, ordered by turn order. Lets the lobby show who has joined and which colors are taken.</param>
 public sealed record GameSummaryResponse(
     Guid Id, long Version, Guid HostId, GameState State, Guid? WinnerId,
@@ -44,7 +44,7 @@ public sealed record GameSummaryResponse(
 /// <param name="Players">Participating players.</param>
 /// <param name="CreatedAt">When the game was created.</param>
 /// <param name="StartedAt">When the game started (null if not yet started).</param>
-/// <param name="EndedAt">When the game ended (null if not finished).</param>
+/// <param name="EndedAt">When the game was won (null until then). Also set while the game is Concluding.</param>
 /// <param name="TurnStartedAt">When the current player's turn started.</param>
 /// <param name="Round">Current round, starting at 1 (0 in the Lobby). Secret missions cannot win the game in round 1.</param>
 /// <param name="PendingConquest">A conquered territory waiting for troops to move in, or null when nothing is pending.</param>
@@ -122,12 +122,14 @@ public sealed record GameSettingResponse(
 /// <param name="MustTradeCards">
 /// It is this player's turn and they hold so many cards that they must trade before going on.
 /// </param>
+/// <param name="HasSeenResult">The player has seen the result of the won game (<c>POST .../result-seen</c>).</param>
 public sealed record PlayerSummaryResponse(
     Guid Id, Guid UserId, string UserName, string Color, int TurnOrder, int ReinforcementTroops, bool IsEliminated,
-    bool MustTradeCards)
+    bool MustTradeCards, bool HasSeenResult)
 {
     internal static PlayerSummaryResponse From(Player p, bool mustTradeCards) =>
-        new(p.Id, p.UserId, PlayerNames.Of(p), p.Color, p.TurnOrder, p.ReinforcementTroops, p.IsEliminated, mustTradeCards);
+        new(p.Id, p.UserId, PlayerNames.Of(p), p.Color, p.TurnOrder, p.ReinforcementTroops, p.IsEliminated, mustTradeCards,
+            p.HasSeenResult);
 }
 
 internal static class PlayerNames

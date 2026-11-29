@@ -281,7 +281,7 @@ public class CombatServiceTests
         await f.Service.AttackAsync(Attack(f, moving: 2));
 
         Assert.True(f.Blue.IsEliminated);
-        Assert.Equal(GameState.Finished, f.Game.State);
+        Assert.Equal(GameState.Concluding, f.Game.State);
         Assert.Equal(f.Red.Id, f.Game.WinnerId);
     }
 

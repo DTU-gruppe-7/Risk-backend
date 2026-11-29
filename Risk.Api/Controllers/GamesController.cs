@@ -13,7 +13,7 @@ namespace Risk.Api.Controllers;
 public sealed class GamesController(GameService games, TurnService turns) : ControllerBase
 {
     /// <summary>Lists games, newest first, optionally filtered by state.</summary>
-    /// <param name="state">Optional filter: Lobby | InProgress | Finished. Repeat it for several states.</param>
+    /// <param name="state">Optional filter: Lobby | InProgress | Concluding | Finished. Repeat it for several states.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <response code="200">List of games returned.</response>
     [HttpGet]
@@ -54,6 +54,25 @@ public sealed class GamesController(GameService games, TurnService turns) : Cont
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<GameDetailResponse>> Start(Guid id, CancellationToken ct)
         => Ok(await games.StartAsync(id, ct));
+
+    /// <summary>
+    /// The caller has seen the result of the won game. The game is finished once every player still
+    /// in it has seen the result, or 24 hours after it was won. Calling it again changes nothing.
+    /// </summary>
+    /// <response code="204">Noted. Nothing changes for a host who only watches.</response>
+    /// <response code="403">Caller is not part of the game.</response>
+    /// <response code="404">Game not found.</response>
+    /// <response code="409">The game has not been won.</response>
+    [HttpPost("{id:guid}/result-seen")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> AcknowledgeResult(Guid id, CancellationToken ct)
+    {
+        await games.AcknowledgeResultAsync(id, ct);
+        return NoContent();
+    }
 
     /// <summary>Ends the current phase and advances to the next phase or player turn.</summary>
     /// <response code="200">Phase updated.</response>

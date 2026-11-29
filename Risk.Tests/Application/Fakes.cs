@@ -57,6 +57,11 @@ internal sealed class FakeGameRepository : IGameRepository
     public Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Game>>(Games.Where(g => g.State == GameState.InProgress).ToList());
 
+    public Task<IReadOnlyList<Game>> GetConcludingGamesWonBeforeAsync(
+        DateTimeOffset wonBefore, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Game>>(
+            Games.Where(g => g.State == GameState.Concluding && g.EndedAt <= wonBefore).ToList());
+
     public void Add(Game entity) => Games.Add(entity);
 }
 

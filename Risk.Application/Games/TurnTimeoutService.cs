@@ -40,7 +40,10 @@ public sealed class TurnTimeoutService(
                 await conquestResolver.AwardConquestCardAsync(game, playerId, cancellationToken);
 
             if (game.AdvanceIfTurnTimedOut(graph, now, Random.Shared))
+            {
                 advanced++;
+                await conquestResolver.EvaluateMissionAtTurnStartAsync(game, cancellationToken);
+            }
         }
 
         if (changed)

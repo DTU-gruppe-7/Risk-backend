@@ -12,7 +12,7 @@ namespace Risk.Api.Controllers;
 public sealed class UsersController(GameService games) : ControllerBase
 {
     /// <summary>Lists the games the authenticated user plays in or hosts. The most recently ended first, then the newest.</summary>
-    /// <param name="state">Optional filter: Lobby | InProgress | Finished. Repeat it for several states.</param>
+    /// <param name="state">Optional filter: Lobby | InProgress | Concluding | Finished. Repeat it for several states.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <response code="200">List of games returned.</response>
     [HttpGet("me/games")]

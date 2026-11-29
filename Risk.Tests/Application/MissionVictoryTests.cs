@@ -71,9 +71,49 @@ public class MissionVictoryTests
 
         await EliminateBlueAsync(s);
 
-        Assert.Equal(GameState.Finished, s.Game.State);
+        Assert.Equal(GameState.Concluding, s.Game.State);
         Assert.Equal(s.Red.Id, s.Game.WinnerId);
         Assert.True(s.RedMission.IsCompleted);
+    }
+
+    [Fact]
+    public async Task A_mission_completed_in_the_first_round_wins_when_the_players_next_turn_starts()
+    {
+        var s = Create();
+        await EliminateBlueAsync(s);
+        Assert.Equal(GameState.InProgress, s.Game.State);
+
+        // Red ends its turn, Blue is out, so Green plays and the turn comes back to Red in round 2.
+        s.Game.EndPhase(s.Red.Id, GamePhase.Fortify, Map, DateTimeOffset.UtcNow);
+        s.Game.EndPhase(s.Red.Id, GamePhase.Deployment, Map, DateTimeOffset.UtcNow);
+        await s.Resolver.EvaluateMissionAtTurnStartAsync(s.Game);
+        Assert.Equal(GameState.InProgress, s.Game.State);
+
+        s.Game.PlayTurn(s.Green);
+        Assert.Equal(2, s.Game.Round);
+        Assert.Equal(s.Red.Id, s.Game.CurrentPlayerId);
+
+        await s.Resolver.EvaluateMissionAtTurnStartAsync(s.Game);
+
+        Assert.Equal(GameState.Concluding, s.Game.State);
+        Assert.Equal(s.Red.Id, s.Game.WinnerId);
+        Assert.True(s.RedMission.IsCompleted);
+    }
+
+    [Fact]
+    public async Task An_unfulfilled_mission_does_not_win_when_the_turn_starts()
+    {
+        var s = Create();
+        s.Game.PlayTurn(s.Red);
+        s.Game.PlayTurn(s.Blue);
+        s.Game.PlayTurn(s.Green);
+        Assert.Equal(s.Red.Id, s.Game.CurrentPlayerId);
+
+        await s.Resolver.EvaluateMissionAtTurnStartAsync(s.Game);
+
+        Assert.Equal(GameState.InProgress, s.Game.State);
+        Assert.Null(s.Game.WinnerId);
+        Assert.False(s.RedMission.IsCompleted);
     }
 
     [Fact]
@@ -87,7 +127,7 @@ public class MissionVictoryTests
 
         await s.Resolver.ResolveAsync(s.Game, s.Red.Id, s.Blue.Id);
 
-        Assert.Equal(GameState.Finished, s.Game.State);
+        Assert.Equal(GameState.Concluding, s.Game.State);
         Assert.Equal(s.Red.Id, s.Game.WinnerId);
     }
 

@@ -43,6 +43,10 @@ public sealed class TurnService(
         await AwardConquestCardIfTurnEndsAsync(game, player.Id, ct);
         game.EndPhase(player.Id, request.Phase, graph, DateTimeOffset.UtcNow);
 
+        // Ending the Fortify phase passes the turn on.
+        if (request.Phase == GamePhase.Deployment)
+            await conquestResolver.EvaluateMissionAtTurnStartAsync(game, ct);
+
         await unitOfWork.SaveChangesAsync(ct);
         return await responses.DetailAsync(game, ct);
     }
@@ -58,6 +62,7 @@ public sealed class TurnService(
         // Fortifying ends the turn.
         await AwardConquestCardIfTurnEndsAsync(game, player.Id, ct);
         game.Fortify(player.Id, from, to, request.Troops, graph, DateTimeOffset.UtcNow);
+        await conquestResolver.EvaluateMissionAtTurnStartAsync(game, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
         return await responses.DetailAsync(game, ct);

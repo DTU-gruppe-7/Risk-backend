@@ -51,6 +51,7 @@ public sealed partial class Game : AggregateRoot
     public DateTimeOffset CreatedAt { get; private set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? StartedAt { get; private set; }
     public DateTimeOffset? TurnStartedAt { get; private set; }
+    /// <summary>When the game was won, also while it is still <see cref="GameState.Concluding"/>.</summary>
     public DateTimeOffset? EndedAt { get; private set; }
     public bool HasConqueredTerritoryThisTurn { get; private set; }
 
@@ -149,6 +150,12 @@ public enum GameState
 {
     Lobby,
     InProgress,
+    /// <summary>
+    /// The game has a winner and nothing more can be played, but it is not finished until every
+    /// player still in the game has seen the result (<see cref="Game.AcknowledgeResult"/>), or
+    /// <see cref="Game.ConclusionTimeout"/> has passed.
+    /// </summary>
+    Concluding,
     Finished
 }
 

@@ -51,4 +51,10 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
             .AsSplitQuery()
             .Where(g => g.State == GameState.InProgress && g.Settings != null && g.Settings.TurnTimeLimit > 0)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Game>> GetConcludingGamesWonBeforeAsync(
+        DateTimeOffset wonBefore, CancellationToken cancellationToken = default) =>
+        await WithSettingsAndPlayers
+            .Where(g => g.State == GameState.Concluding && g.EndedAt <= wonBefore)
+            .ToListAsync(cancellationToken);
 }

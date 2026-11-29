@@ -145,7 +145,10 @@ public sealed class ApiFixture : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var game = await scope.ServiceProvider.GetRequiredService<IGameRepository>().GetAsync(gameId)
                    ?? throw new InvalidOperationException($"Game {gameId} does not exist.");
-        game.FinishWithWinner(game.Players.OrderBy(player => player.TurnOrder).First().Id);
+        game.DeclareWinner(game.Players.OrderBy(player => player.TurnOrder).First().Id);
+        // A won game is finished once every player has seen the result.
+        foreach (var player in game.Players)
+            game.AcknowledgeResult(player.Id);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
     }
 
