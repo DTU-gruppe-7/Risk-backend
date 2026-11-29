@@ -1,5 +1,4 @@
 ﻿using Risk.Application.Common;
-using Risk.Application.DTOs;
 using Risk.Application.Exceptions;
 using Risk.Application.Games;
 using Risk.Application.Interfaces;
@@ -10,7 +9,7 @@ using Risk.Domain.Exceptions;
 using Risk.Domain.Map;
 using Risk.Domain.Services;
 
-namespace Risk.Application.Services;
+namespace Risk.Application.Gameplay;
 
 public sealed class GameplayService(
     GameAccess access,
@@ -27,7 +26,7 @@ public sealed class GameplayService(
         var context = await ValidateAttackPrerequisitesAsync(
             dto.GameId, dto.FromTerritoryId, dto.ToTerritoryId, cancellationToken);
 
-        if (dto.AttackingTroopsCount is < 1 or > BattleService.MaxAttackerDice)
+        if (dto.AttackingTroopsCount is < 1 or > BattleRules.MaxAttackerDice)
             throw new DomainValidationException("Must attack with 1, 2, or 3 troops.");
         if (dto.AttackingTroopsCount >= context.From.TroopCount)
             throw new BusinessRuleException("Originating territory must retain at least 1 troop.");
@@ -50,8 +49,8 @@ public sealed class GameplayService(
         var defenderPlayerId = context.To.OwnerId;
 
         var attackerDice = diceRoller.Roll(dto.AttackingTroopsCount);
-        var defenderDice = diceRoller.Roll(BattleService.DefenderDiceFor(context.To.TroopCount));
-        var battle = BattleService.Fight(attackerDice, defenderDice);
+        var defenderDice = diceRoller.Roll(BattleRules.DefenderDiceFor(context.To.TroopCount));
+        var battle = BattleRules.Fight(attackerDice, defenderDice);
         var round = new BlitzRoundDto(
             AttackerDice: battle.SortedAttackerDice,
             DefenderDice: battle.SortedDefenderDice,
@@ -109,9 +108,9 @@ public sealed class GameplayService(
 
         while (context.From.TroopCount > 1 && context.To.TroopCount > 0)
         {
-            var attackerDice = diceRoller.Roll(BattleService.AttackerDiceFor(context.From.TroopCount));
-            var defenderDice = diceRoller.Roll(BattleService.DefenderDiceFor(context.To.TroopCount));
-            var battle = BattleService.Fight(attackerDice, defenderDice);
+            var attackerDice = diceRoller.Roll(BattleRules.AttackerDiceFor(context.From.TroopCount));
+            var defenderDice = diceRoller.Roll(BattleRules.DefenderDiceFor(context.To.TroopCount));
+            var battle = BattleRules.Fight(attackerDice, defenderDice);
 
             context.Game.ApplyBattleLosses(context.From, context.To, battle);
             totalAttackerLosses += battle.AttackerLosses;
@@ -214,7 +213,7 @@ public sealed class GameplayService(
         ?? throw new NotFoundException(name, territoryId);
 
     /// <summary>Moves the troops in and lets the resolver apply everything that follows from the conquest.</summary>
-    private async Task<ConquestOutcome> FinishConquestAsync(
+    private async Task FinishConquestAsync(
         Game game, Guid playerId, Territory from, Territory to, int troops,
         CancellationToken cancellationToken)
     {
@@ -222,7 +221,7 @@ public sealed class GameplayService(
                                ?? throw new BusinessRuleException(
                                    "A conquered territory must have an owner.");
         game.CompletePendingConquest(playerId, from, to, troops);
-        return await conquestResolver.ResolveAsync(
+        await conquestResolver.ResolveAsync(
             game, playerId, defeatedPlayerId, cancellationToken);
     }
 

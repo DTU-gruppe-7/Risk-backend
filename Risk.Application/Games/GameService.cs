@@ -2,7 +2,7 @@ using Risk.Application.Common;
 using Risk.Application.Exceptions;
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
-using Risk.Application.Services;
+using Risk.Application.Gameplay;
 using Risk.Domain.Entities;
 using Risk.Domain.Map;
 
@@ -149,9 +149,6 @@ public sealed class GameService(
 
     private async Task<GameDetailResponse> AsHostAsync(Guid id, Action<Game> change, CancellationToken ct) =>
         await ApplyAsync(await access.RequireHostAsync(id, ct), change, ct);
-
-    private async Task<GameDetailResponse> AsParticipantAsync(Guid id, Action<Game> change, CancellationToken ct) =>
-        await ApplyAsync(await access.RequireParticipantAsync(id, ct), change, ct);
 
     private async Task<GameDetailResponse> ApplyAsync(Game game, Action<Game> change, CancellationToken ct)
     {

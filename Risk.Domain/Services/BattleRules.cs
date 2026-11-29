@@ -24,7 +24,7 @@ public sealed record BattleResult(
     public int DefenderLosses => Comparisons.Count(comparison => comparison.Winner == BattleSide.Attacker);
 }
 
-public static class BattleService
+public static class BattleRules
 {
     /// <summary>The most dice the attacker may roll.</summary>
     public const int MaxAttackerDice = 3;

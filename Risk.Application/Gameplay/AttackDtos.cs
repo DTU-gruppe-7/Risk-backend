@@ -1,14 +1,13 @@
 ﻿using Risk.Domain.Services;
 
-namespace Risk.Application.DTOs;
+namespace Risk.Application.Gameplay;
 
 /// <summary>
 /// An attack with the chosen number of attacking dice. The defender's dice are not part of it:
-/// the server always rolls as many as the defender may (<see cref="BattleService.DefenderDiceFor"/>).
+/// the server always rolls as many as the defender may (<see cref="BattleRules.DefenderDiceFor"/>).
 /// </summary>
 public record AttackDto(
     Guid GameId,
-    Guid PlayerId,
     Guid FromTerritoryId,
     Guid ToTerritoryId,
     int AttackingTroopsCount,

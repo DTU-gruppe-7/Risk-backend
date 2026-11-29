@@ -1,6 +1,6 @@
 using Risk.Application.Interfaces;
 using Risk.Application.Interfaces.Repository;
-using Risk.Application.Services;
+using Risk.Application.Gameplay;
 using Risk.Domain.Entities;
 
 namespace Risk.Application.Games;

@@ -13,6 +13,4 @@ public abstract class Repository<T>(AppDbContext context) : IRepository<T> where
         await _dbSet.FindAsync([id], cancellationToken);
 
     public void Add(T entity) => _dbSet.Add(entity);
-
-    public void Remove(T entity) => _dbSet.Remove(entity);
 }

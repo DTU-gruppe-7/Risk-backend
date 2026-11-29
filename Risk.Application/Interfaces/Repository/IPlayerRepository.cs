@@ -10,5 +10,4 @@ public interface IPlayerRepository
 {
     Task<Player?> GetAsync(Guid gameId, Guid playerId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Player>> GetPlayersByGameIdAsync(Guid gameId, CancellationToken cancellationToken = default);
-    Task<Player?> GetByGameAndUserIdAsync(Guid gameId, Guid userId, CancellationToken cancellationToken = default);
 }

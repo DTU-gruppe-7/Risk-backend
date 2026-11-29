@@ -18,5 +18,4 @@ public interface IGameRepository : IRepository<Game>
     Task<IReadOnlyList<Game>> GetGamesByUserIdAsync(
         Guid userId, IReadOnlyCollection<GameState> states, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default);
-    Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default);
 }

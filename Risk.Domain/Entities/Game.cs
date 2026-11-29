@@ -266,7 +266,7 @@ public sealed class Game
         var result = PreviewCardTrade(playerId, cards)!;
         foreach (var card in cards)
             card.MarkAsUsed();
-        RequirePlayer(playerId).AddTradeInReinforcements(result.ReserveTroops);
+        RequirePlayer(playerId).AddReinforcements(result.ReserveTroops);
         if (result.BonusTerritoryId is { } bonusTerritoryId)
         {
             _territories.Single(territory => territory.Id == bonusTerritoryId).AddTroops(result.BonusTroops);
@@ -464,17 +464,16 @@ public sealed class Game
     }
 
 
-    public bool RecordConquest(Guid playerId)
+    public void RecordConquest(Guid playerId)
     {
         EnsureState(GameState.InProgress, "A territory can only be conquered while the game is in progress.");
         if (CurrentPhase != GamePhase.Attack || CurrentPlayerId != playerId)
             throw new BusinessRuleException("A territory can only be conquered during the active player's Attack phase.");
         if (HasConqueredTerritoryThisTurn)
-            return false;
+            return;
 
         HasConqueredTerritoryThisTurn = true;
         BumpVersion();
-        return true;
     }
 
     public void Fortify(Guid playerId, Territory from, Territory to, int troops, MapGraph map, DateTimeOffset now)

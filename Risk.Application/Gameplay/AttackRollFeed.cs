@@ -1,6 +1,6 @@
-using Risk.Application.DTOs;
+using Risk.Application.Games;
 
-namespace Risk.Application.Games;
+namespace Risk.Application.Gameplay;
 
 /// <summary>
 /// A single attack roll (not a blitz), so the other participants can watch the dice too. Sent right

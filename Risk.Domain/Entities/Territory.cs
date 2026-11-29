@@ -60,13 +60,6 @@ public sealed class Territory
         TroopCount = initialTroops;
     }
 
-    /// <summary>Adds troops for a positive delta and removes them for a negative one.</summary>
-    public void AdjustTroops(int delta)
-    {
-        if (delta > 0) AddTroops(delta);
-        else if (delta < 0) RemoveTroops(-delta);
-    }
-
     public void AddTroops(int count)
     {
         Guard.Positive(count, nameof(count));

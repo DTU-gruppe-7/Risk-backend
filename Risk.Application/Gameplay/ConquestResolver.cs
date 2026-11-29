@@ -2,10 +2,7 @@ using Risk.Application.Interfaces.Repository;
 using Risk.Domain.Entities;
 using Risk.Domain.Exceptions;
 
-namespace Risk.Application.Services;
-
-/// <summary>What a resolved conquest changed, for the caller's response.</summary>
-public sealed record ConquestOutcome(bool PlayerEliminated);
+namespace Risk.Application.Gameplay;
 
 /// <summary>
 /// Everything that follows once a territory has changed hands: eliminating the defeated player
@@ -22,7 +19,7 @@ public sealed class ConquestResolver(
     IMissionCardRepository missionCards,
     IMapRepository mapRepository)
 {
-    public async Task<ConquestOutcome> ResolveAsync(
+    public async Task ResolveAsync(
         Game game, Guid attackerId, Guid defeatedPlayerId, CancellationToken cancellationToken = default)
     {
         var attackerHand = (await bonusCards.GetByPlayerIdAsync(game.Id, attackerId, cancellationToken)).Count;
@@ -43,8 +40,6 @@ public sealed class ConquestResolver(
         {
             game.ReturnToDeploymentForCardTrade();
         }
-
-        return new ConquestOutcome(eliminated);
     }
 
     /// <summary>Returns the number of cards taken over, or null when nobody was eliminated.</summary>

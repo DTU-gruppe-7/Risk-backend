@@ -2,7 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Risk.Application.Interfaces.Services;
-using Risk.Application.Services;
+using Risk.Application.Gameplay;
 using Risk.Application.Auth;
 using Risk.Application.Cards;
 using Risk.Application.Common;

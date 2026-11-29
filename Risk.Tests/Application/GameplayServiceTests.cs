@@ -1,8 +1,7 @@
 using Risk.Application.Common;
-using Risk.Application.DTOs;
+using Risk.Application.Gameplay;
 using Risk.Application.Games;
 using Risk.Application.Interfaces.Services;
-using Risk.Application.Services;
 using Risk.Domain.Entities;
 using Risk.Domain.Exceptions;
 using Risk.Domain.Map;
@@ -122,7 +121,7 @@ public class GameplayServiceTests
         (await f.BonusCards.GetByPlayerIdAsync(f.Game.Id, player.Id)).Count;
 
     private static AttackDto Attack(Fixture f, int? moving, int attacking = 1) =>
-        new(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id, attacking, moving);
+        new(f.Game.Id, f.From.Id, f.To.Id, attacking, moving);
 
     // ---- AttackAsync ------------------------------------------------------
 
@@ -161,7 +160,7 @@ public class GameplayServiceTests
     {
         var f = Create();
 
-        await f.Service.BlitzAttackAsync(new BlitzAttackDto(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id));
+        await f.Service.BlitzAttackAsync(new BlitzAttackDto(f.Game.Id, f.From.Id, f.To.Id));
 
         Assert.Empty(f.AttackRolls.TakeFor(f.Game.Id));
     }
@@ -243,7 +242,7 @@ public class GameplayServiceTests
     {
         var f = Create(fromTroops: 6, toTroops: 5);
 
-        var result = await f.Service.BlitzAttackAsync(new BlitzAttackDto(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id));
+        var result = await f.Service.BlitzAttackAsync(new BlitzAttackDto(f.Game.Id, f.From.Id, f.To.Id));
 
         Assert.NotEmpty(result.Rounds);
         Assert.All(result.Rounds, round =>
@@ -258,7 +257,7 @@ public class GameplayServiceTests
     {
         var f = Create(fromTroops: 3, toTroops: 5);
 
-        await f.Service.BlitzAttackAsync(new BlitzAttackDto(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id));
+        await f.Service.BlitzAttackAsync(new BlitzAttackDto(f.Game.Id, f.From.Id, f.To.Id));
 
         // First round: 3 troops attack with 2 dice, 5 troops defend with 2.
         Assert.Equal([2, 2], f.Dice.Counts.Take(2));
@@ -294,7 +293,7 @@ public class GameplayServiceTests
         var f = Create(fromTroops: 6, toTroops: 2);
 
         var result = await f.Service.BlitzAttackAsync(
-            new BlitzAttackDto(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id, MovingTroopsCount: 3));
+            new BlitzAttackDto(f.Game.Id, f.From.Id, f.To.Id, MovingTroopsCount: 3));
 
         Assert.True(result.TerritoryConquered);
         Assert.Equal(3, result.TroopsMoved);
@@ -310,7 +309,7 @@ public class GameplayServiceTests
         var f = Create(fromTroops: 6, toTroops: 2);
 
         var result = await f.Service.BlitzAttackAsync(
-            new BlitzAttackDto(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id));
+            new BlitzAttackDto(f.Game.Id, f.From.Id, f.To.Id));
 
         Assert.True(result.TerritoryConquered);
         Assert.Equal(0, result.TroopsMoved);
@@ -325,7 +324,7 @@ public class GameplayServiceTests
     {
         var f = Create(fromTroops: 6, toTroops: 2);
         await f.Service.BlitzAttackAsync(
-            new BlitzAttackDto(f.Game.Id, Guid.Empty, f.From.Id, f.To.Id));
+            new BlitzAttackDto(f.Game.Id, f.From.Id, f.To.Id));
 
         await f.Service.CompleteConquestAsync(
             new CompleteConquestDto(f.Game.Id, f.From.Id, f.To.Id, MovingTroopsCount: 2));

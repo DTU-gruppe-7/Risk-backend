@@ -46,9 +46,6 @@ public class GameRepository(AppDbContext context) : Repository<Game>(context), I
     private static IQueryable<Game> InStates(IQueryable<Game> query, IReadOnlyCollection<GameState> states) =>
         states.Count == 0 ? query : query.Where(g => states.Contains(g.State));
 
-    public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default) =>
-        _dbSet.AnyAsync(g => g.Id == id, cancellationToken);
-
     public async Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default) =>
         await _dbSet
             .Include(g => g.Settings)

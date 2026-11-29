@@ -21,12 +21,6 @@ public sealed class GameAccess(
     public async Task<Game> RequireGameWithDetailsAsync(Guid gameId, CancellationToken ct = default) =>
         await games.GetByIdWithDetailsAsync(gameId, ct) ?? throw new NotFoundException("Game", gameId);
 
-    public async Task EnsureGameExistsAsync(Guid gameId, CancellationToken ct = default)
-    {
-        if (!await games.ExistsAsync(gameId, ct))
-            throw new NotFoundException("Game", gameId);
-    }
-
     /// <summary>The game, if the current user is its host or one of its players.</summary>
     public Task<Game> RequireParticipantAsync(Guid gameId, CancellationToken ct = default) =>
         RequireParticipantAsync(gameId, currentUser.UserId, ct);

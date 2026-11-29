@@ -1,4 +1,5 @@
 using Risk.Application.Cards;
+using Risk.Application.Gameplay;
 using Risk.Application.Interfaces;
 using Risk.Application.Games;
 using Risk.Application.Interfaces.Repository;
@@ -56,11 +57,7 @@ internal sealed class FakeGameRepository : IGameRepository
     public Task<IReadOnlyList<Game>> GetInProgressGamesAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Game>>(Games.Where(g => g.State == GameState.InProgress).ToList());
 
-    public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Games.Any(g => g.Id == id));
-
     public void Add(Game entity) => Games.Add(entity);
-    public void Remove(Game entity) => Games.Remove(entity);
 }
 
 internal sealed class FakeMapRepository : IMapRepository
@@ -84,9 +81,6 @@ internal sealed class FakePlayerRepository(FakeGameRepository games) : IPlayerRe
 
     public Task<IReadOnlyList<Player>> GetPlayersByGameIdAsync(Guid gameId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Player>>(All.Where(p => p.GameId == gameId).OrderBy(p => p.TurnOrder).ToList());
-
-    public Task<Player?> GetByGameAndUserIdAsync(Guid gameId, Guid userId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(All.FirstOrDefault(p => p.GameId == gameId && p.UserId == userId));
 }
 
 internal sealed class FakeBonusCardRepository : IBonusCardRepository
@@ -95,9 +89,6 @@ internal sealed class FakeBonusCardRepository : IBonusCardRepository
 
     public Task<BonusCard?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_cards.FirstOrDefault(card => card.Id == id));
-
-    public Task<BonusCard?> GetAsync(Guid gameId, Guid cardId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(_cards.FirstOrDefault(card => card.GameId == gameId && card.Id == cardId));
 
     public Task<BonusCard?> GetNextUnassignedAsync(Guid gameId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_cards.FirstOrDefault(card => card.GameId == gameId && card.PlayerId is null && !card.Used));
@@ -113,7 +104,6 @@ internal sealed class FakeBonusCardRepository : IBonusCardRepository
             _cards.Where(card => card.GameId == gameId && (playerId is null || card.PlayerId == playerId)).ToList());
 
     public void Add(BonusCard entity) => _cards.Add(entity);
-    public void Remove(BonusCard entity) => _cards.Remove(entity);
 }
 
 internal sealed class FakeMissionCardRepository : IMissionCardRepository
@@ -136,7 +126,6 @@ internal sealed class FakeMissionCardRepository : IMissionCardRepository
             _cards.Where(card => card.GameId == gameId && (playerId is null || card.PlayerId == playerId)).ToList());
 
     public void Add(MissionCard entity) => _cards.Add(entity);
-    public void Remove(MissionCard entity) => _cards.Remove(entity);
 }
 
 internal sealed class FakeGameRealtime : IGameRealtime

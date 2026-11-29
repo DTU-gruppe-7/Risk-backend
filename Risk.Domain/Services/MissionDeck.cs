@@ -1,6 +1,7 @@
+using Risk.Domain.Entities;
 using Risk.Domain.Map;
 
-namespace Risk.Domain.Entities;
+namespace Risk.Domain.Services;
 
 /// <summary>Builds the secret missions of a game and deals one to every player.</summary>
 public static class MissionDeck

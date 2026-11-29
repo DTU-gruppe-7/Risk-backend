@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using Risk.Application.Cards;
+using Risk.Application.Gameplay;
 using Risk.Application.Games;
 using Risk.Application.Interfaces.Services;
 

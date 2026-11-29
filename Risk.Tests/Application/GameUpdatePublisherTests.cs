@@ -1,6 +1,6 @@
 using Risk.Application.Cards;
 using Risk.Application.Common;
-using Risk.Application.DTOs;
+using Risk.Application.Gameplay;
 using Risk.Application.Exceptions;
 using Risk.Application.Games;
 using Risk.Domain.Entities;

@@ -1,6 +1,7 @@
+using Risk.Domain.Entities;
 using Risk.Domain.Map;
 
-namespace Risk.Domain.Entities;
+namespace Risk.Domain.Services;
 
 /// <summary>Builds the bonus card deck for a game: one card per territory plus two wild cards.</summary>
 public static class BonusDeck

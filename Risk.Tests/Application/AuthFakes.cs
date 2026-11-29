@@ -24,7 +24,6 @@ internal sealed class FakeUserRepository : IUserRepository
         Task.FromResult(Users.FirstOrDefault(u => u.Email == User.NormalizeEmail(email)));
 
     public void Add(User entity) => Users.Add(entity);
-    public void Remove(User entity) => Users.Remove(entity);
 }
 
 /// <summary>

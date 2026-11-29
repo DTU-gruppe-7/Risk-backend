@@ -1,6 +1,7 @@
 using Risk.Application.Cards;
 using Risk.Application.Common;
 using Risk.Application.Exceptions;
+using Risk.Application.Gameplay;
 using Risk.Application.Interfaces.Repository;
 using Risk.Application.Interfaces.Services;
 using Risk.Application.Territories;

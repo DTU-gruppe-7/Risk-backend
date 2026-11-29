@@ -34,8 +34,6 @@ public sealed class GameSetting
     /// </summary>
     public int BlizzardCount { get; private set; } = 0;
 
-    public bool HasBlizzards => BlizzardCount > 0;
-
     /// <summary>How traded bonus card sets are valued. See <see cref="Services.CardTradeRules"/>.</summary>
     public CardTradeMode CardTradeMode { get; private set; } = CardTradeMode.Progressive;
 

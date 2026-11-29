@@ -3,7 +3,7 @@ using Risk.Infrastructure.Services;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Risk.Tests.Risk.UnitTests.Services;
+namespace Risk.Tests.Infrastructure;
 
 public class DiceRollerTests
 {

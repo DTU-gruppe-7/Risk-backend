@@ -641,7 +641,7 @@ public class GameTests
         var (fromTroops, toTroops, version) = (from.TroopCount, to.TroopCount, game.Version);
 
         // 6 beats 5, 2 beats 1: each side loses one troop.
-        game.ApplyBattleLosses(from, to, BattleService.Fight([6, 1], [5, 2]));
+        game.ApplyBattleLosses(from, to, BattleRules.Fight([6, 1], [5, 2]));
 
         Assert.Equal(fromTroops - 1, from.TroopCount);
         Assert.Equal(toTroops - 1, to.TroopCount);
@@ -661,6 +661,6 @@ public class GameTests
         other.StartInJoinOrder(Map);
 
         Assert.Throws<BusinessRuleException>(() => game.ApplyBattleLosses(
-            game.Territories.First(), other.Territories.First(), BattleService.Fight([1], [6])));
+            game.Territories.First(), other.Territories.First(), BattleRules.Fight([1], [6])));
     }
 }

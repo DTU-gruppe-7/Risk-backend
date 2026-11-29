@@ -1,6 +1,5 @@
-﻿using Risk.Application.DTOs;
-
-namespace Risk.Application.Interfaces.Services;
+﻿
+namespace Risk.Application.Gameplay;
 
 public interface IGameplayService
 {

@@ -21,11 +21,4 @@ public class PlayerRepository(AppDbContext context) : IPlayerRepository
             .OrderBy(p => p.TurnOrder)
             .ToListAsync(cancellationToken);
     }
-
-    public Task<Player?> GetByGameAndUserIdAsync(Guid gameId, Guid userId, CancellationToken cancellationToken = default) =>
-        _players
-            .AsNoTracking()
-            .Include(p => p.User)
-            .Include(p => p.Territories)
-            .FirstOrDefaultAsync(p => p.GameId == gameId && p.UserId == userId, cancellationToken);
 }

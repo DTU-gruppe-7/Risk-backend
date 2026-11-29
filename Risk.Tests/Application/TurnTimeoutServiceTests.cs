@@ -1,5 +1,5 @@
 using Risk.Application.Games;
-using Risk.Application.Services;
+using Risk.Application.Gameplay;
 using Risk.Domain.Entities;
 using Risk.Domain.Map;
 

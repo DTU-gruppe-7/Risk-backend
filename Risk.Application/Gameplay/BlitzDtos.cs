@@ -1,8 +1,7 @@
-﻿namespace Risk.Application.DTOs;
+﻿namespace Risk.Application.Gameplay;
 
 public record BlitzAttackDto(
     Guid GameId,
-    Guid PlayerId,
     Guid FromTerritoryId,
     Guid ToTerritoryId,
     int? MovingTroopsCount = null
