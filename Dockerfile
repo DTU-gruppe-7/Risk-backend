@@ -33,7 +33,7 @@ RUN dotnet ef migrations bundle \
       --output /app/efbundle
 
 # ---------- Migrator (engangs-container) ----------
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled-extra@sha256:6ea61654283daf48dbdbcc36cc88b69083a35a995d23ccb315c2e8239bb66e36 AS migrator
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled-extra@sha256:124ea62c9a1cf8315f4110077c90b3fa76300535d3a80999d15e90c969980481 AS migrator
 WORKDIR /app
 # Single-file bundles extract to $HOME by default. /tmp is the only
 # writable path when the container runs read-only.
