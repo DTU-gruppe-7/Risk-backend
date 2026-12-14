@@ -4,7 +4,7 @@
 # and so Dependabot can find and update them.
 
 # ---------- Build: restore + publish ----------
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:90e7fd8e883c907d946b623372587fbca8c4f89e10823881f38409610c907fde AS build
 WORKDIR /src
 
 # Only project and lock files first, so the restore layer is cached until the dependencies change
